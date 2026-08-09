@@ -1,0 +1,22 @@
+﻿/* 浅色模式 CSS 变量 */
+:root {
+  --bg-primary: #F5F5F5;
+  --bg-secondary: #FFFFFF;
+  --card-bg: #FFFFFF;
+  --text-primary: #333333;
+  --text-secondary: #999999;
+  --text-hint: #CCCCCC;
+  --border-color: #EEEEEE;
+  --divider-color: #F0F0F0;
+  --accent: #007AFF;
+  --accent-light: #E8F4FD;
+  --danger: #FF3B30;
+  --warning: #FF9500;
+  --success: #34C759;
+  --star-color: #FF9500;
+  --pin-color: #007AFF;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08);
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
