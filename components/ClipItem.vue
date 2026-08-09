@@ -41,7 +41,7 @@
 import { formatTime, parseLinks, openURL } from '@/utils/utils.js'
 
 export default {
-  emits: ['item-tap', 'item-longpress', 'toggle-fav', 'toggle-check', 'expand-change'],
+  emits: ['item-tap', 'item-longpress', 'toggle-check', 'expand-change'],
   props: {
     item: { type: Object, required: true },
     showCheckbox: { type: Boolean, default: false },

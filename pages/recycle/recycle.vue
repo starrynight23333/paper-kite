@@ -96,6 +96,8 @@ export default {
               const r = await confirmAsync('确认彻底删除', '彻底删除后无法恢复，确定继续吗？')
               if (!r.confirm) return
               await hardDelete(item.id)
+              getApp().globalData._indexDirty = true
+              getApp().globalData._favDirty = true
               logger.info('recycle', 'Hard deleted', { id: item.id })
               uni.showToast({ title: '已彻底删除', icon: 'none' })
               this.loadData()
@@ -129,6 +131,8 @@ export default {
           `彻底删除选中的 ${this.selectedIds.length} 条记录，删除后无法恢复，确定继续吗？`)
         if (!res.confirm) return
         await batchHardDelete(this.selectedIds)
+        getApp().globalData._indexDirty = true
+        getApp().globalData._favDirty = true
         logger.info('recycle', 'Batch hard deleted', { count: this.selectedIds.length })
         uni.showToast({ title: `已删除 ${this.selectedIds.length} 条`, icon: 'none' })
         this.exitEditMode()
@@ -146,6 +150,8 @@ export default {
         if (!res.confirm) return
         const allIds = this.records.map(r => r.id)
         await batchHardDelete(allIds)
+        getApp().globalData._indexDirty = true
+        getApp().globalData._favDirty = true
         logger.info('recycle', 'Trash cleared', { count: allIds.length })
         uni.showToast({ title: '回收站已清空', icon: 'success' })
         this.loadData()

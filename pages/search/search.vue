@@ -160,18 +160,6 @@ export default {
       this.keyword = kw
       this._doSearchCore(kw)
     },
-    enrichSearchItem(item) {
-      const content = item.content || ''
-      if (!this.keyword) {
-        return { ...item, preview: item.preview || content.slice(0, 100), _rawContent: content }
-      }
-      return {
-        ...item,
-        _rawContent: content,
-        content: highlightText(content, this.keyword),
-        preview: highlightText(content.slice(0, 100).replace(/\n/g, ' '), this.keyword)
-      }
-    },
     async copyItem(item) {
       // 复制原始内容，避免高亮 HTML 标签污染剪贴板
       await copyToClipboard(item._rawContent || item.content)
@@ -195,6 +183,8 @@ export default {
               for (const r of this.results) {
                 if (r.id === item.id) { r.is_favorite = newFav; break }
               }
+              getApp().globalData._indexDirty = true
+              getApp().globalData._favDirty = true
               logger.info('search', newFav ? 'Favorited' : 'Unfavorited', { id: item.id })
               uni.showToast({ title: newFav ? '已收藏' : '已取消收藏', icon: 'none' })
             } else if (res.tapIndex === 3) {
@@ -203,6 +193,7 @@ export default {
               await softDelete(item.id)
               // 原地从结果移除
               this.results = this.results.filter(r => r.id !== item.id)
+              getApp().globalData._indexDirty = true
               logger.info('search', 'Deleted', { id: item.id })
               uni.showToast({ title: '已移至回收站', icon: 'none' })
             }

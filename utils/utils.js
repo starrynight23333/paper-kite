@@ -58,11 +58,22 @@ export function debounce(fn, delay = 300) {
   }
 }
 
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 export function highlightText(text, keyword) {
-  if (!keyword || !text) return text
-  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  if (!keyword || !text) return escapeHtml(text || '')
+  const safeText = escapeHtml(text)
+  const safeKw = escapeHtml(keyword)
+  const escaped = safeKw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const reg = new RegExp(`(${escaped})`, 'gi')
-  return text.replace(reg, '<span class="highlight">$1</span>')
+  return safeText.replace(reg, '<span class="highlight">$1</span>')
 }
 
 export function confirmAsync(title, content, confirmColor = '#FF3B30') {

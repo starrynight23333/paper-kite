@@ -6,7 +6,7 @@ let _initPromise = null
 
 function esc(v) {
   if (v == null) return 'NULL'
-  if (typeof v === 'number') return String(v)
+  if (typeof v === 'number' || typeof v === 'boolean') return String(+v)
   return "'" + String(v).replace(/'/g, "''") + "'"
 }
 
@@ -178,54 +178,6 @@ export async function bumpRecordTime(id) {
   await executeSql(`UPDATE ${TABLE_NAME} SET updated_at=${esc(new Date().toISOString())} WHERE id=${id}`)
 }
 
-export async function removeDuplicateRecords() {
-  const all = await selectSql(
-    `SELECT id, content, created_at FROM ${TABLE_NAME} WHERE is_deleted=0 ORDER BY created_at DESC`
-  )
-  const seen = new Map()
-  const dupIds = []
-  for (const r of all) {
-    const key = (r.content || '').trim()
-    if (!key) continue
-    if (seen.has(key)) {
-      dupIds.push(r.id)
-    } else {
-      seen.set(key, r.id)
-    }
-  }
-  if (dupIds.length > 0) {
-    const idList = dupIds.join(',')
-    const now = esc(new Date().toISOString())
-    await executeSql(`UPDATE ${TABLE_NAME} SET is_deleted=1, deleted_at=${now} WHERE id IN (${idList})`)
-  }
-  return dupIds.length
-}
-
-/**
- * 预览重复内容，返回分组信息，不执行删除。
- * 每组的 keep 是最新那条（保留），dups 是旧的（将被清除）。
- */
-export async function previewDuplicates() {
-  const all = await selectSql(
-    `SELECT id, content, created_at FROM ${TABLE_NAME} WHERE is_deleted=0 ORDER BY created_at DESC`
-  )
-  const seen = new Map()
-  const groups = []
-  for (const r of all) {
-    const key = (r.content || '').trim()
-    if (!key) continue
-    if (seen.has(key)) {
-      const g = seen.get(key)
-      g.dups.push({ id: r.id, created_at: r.created_at, preview: key.slice(0, 50) })
-    } else {
-      const g = { key, keepId: r.id, dups: [] }
-      seen.set(key, g)
-      groups.push(g)
-    }
-  }
-  return groups.filter(g => g.dups.length > 0)
-}
-
 export async function getDeletedRecords() {
   return await selectSql(
     `SELECT * FROM ${TABLE_NAME} WHERE is_deleted=1 ORDER BY deleted_at DESC`
@@ -274,16 +226,14 @@ export async function batchRestore(ids) {
 }
 
 export async function hardDelete(id) {
+  await executeSql(`DELETE FROM ${TABLE_RECORD_TAG} WHERE record_id=${id}`)
   await executeSql(`DELETE FROM ${TABLE_NAME} WHERE id=${id}`)
 }
 
 export async function batchHardDelete(ids) {
   const idList = ids.join(',')
+  await executeSql(`DELETE FROM ${TABLE_RECORD_TAG} WHERE record_id IN (${idList})`)
   await executeSql(`DELETE FROM ${TABLE_NAME} WHERE id IN (${idList})`)
-}
-
-export async function hardDeleteAll() {
-  await executeSql(`DELETE FROM ${TABLE_NAME}`)
 }
 
 export async function cleanExpiredDeleted(days) {
@@ -291,11 +241,6 @@ export async function cleanExpiredDeleted(days) {
   await executeSql(
     `DELETE FROM ${TABLE_NAME} WHERE is_deleted=1 AND deleted_at<${esc(deadline)} AND deleted_at IS NOT NULL`
   )
-}
-
-export async function getActiveCount() {
-  const rows = await selectSql(`SELECT COUNT(*) as cnt FROM ${TABLE_NAME} WHERE is_deleted=0`)
-  return rows.length ? rows[0].cnt : 0
 }
 
 export async function enforceLimit() {
@@ -381,10 +326,6 @@ export async function getRecordTags(recordId) {
 
 export async function addTagToRecord(recordId, tagId) {
   await executeSql(`INSERT OR IGNORE INTO ${TABLE_RECORD_TAG} (record_id, tag_id) VALUES (${recordId}, ${tagId})`)
-}
-
-export async function removeTagFromRecord(recordId, tagId) {
-  await executeSql(`DELETE FROM ${TABLE_RECORD_TAG} WHERE record_id=${recordId} AND tag_id=${tagId}`)
 }
 
 export async function setRecordTags(recordId, tagIds) {

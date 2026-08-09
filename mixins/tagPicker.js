@@ -15,7 +15,7 @@ export default {
   },
   methods: {
     async loadTags() {
-      try { this.tags = await getTags() } catch (_) { this.tags = [] }
+      try { this.tags = await getTags() } catch (e) { this.tags = []; logger.error('tagPicker', 'Load tags error:', e) }
     },
 
     /** 返回当前待打标签的记录 ID，优先 sheetItem 其次 record */
@@ -68,7 +68,7 @@ export default {
           if (res.confirm && res.content && res.content.trim()) {
             try {
               await createTag(res.content.trim())
-              this.loadTags()
+              await this.loadTags()
               logger.info('tagPicker', 'Tag created', { name: res.content.trim() })
               uni.showToast({ title: '标签已创建', icon: 'success' })
               if (this._returnToPicker) {

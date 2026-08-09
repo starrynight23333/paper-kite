@@ -155,7 +155,7 @@
 
 <script>
 import { STORAGE_KEY_MONITOR, DEFAULT_MONITOR } from '@/utils/constants.js'
-import { getActiveRecordsPageWithTags, getAllRecords, getRecordsByTag, deleteTag, renameTag, getRecordTags, setRecordTags, batchGetRecordTags, insertRecord, findByContent, bumpRecordTime, togglePin, toggleFavorite, softDelete, hardDelete, batchSoftDelete, batchToggleFavorite, batchTogglePin, getTrashCount } from '@/utils/db.js'
+import { getActiveRecordsPageWithTags, getAllRecords, getRecordsByTag, deleteTag, renameTag, getRecordTags, setRecordTags, batchGetRecordTags, insertRecord, findByContent, bumpRecordTime, addTagToRecord, togglePin, toggleFavorite, softDelete, hardDelete, batchSoftDelete, batchToggleFavorite, batchTogglePin, getTrashCount } from '@/utils/db.js'
 import monitor from '@/utils/clipboard.js'
 import { copyToClipboard } from '@/utils/clipboard-utils.js'
 import { groupByDate, confirmAsync } from '@/utils/utils.js'
@@ -222,10 +222,6 @@ export default {
     this.loadTrashCount()
     monitor.resume()
   },
-  onUnload() {
-    // monitor runs for entire app lifecycle
-  },
-  methods: {
     switchTag(tagId) {
       this.activeTag = tagId
       this.page = 0
@@ -499,6 +495,7 @@ export default {
       try {
         await softDelete(this.sheetItem.id)
         this._cacheValid = false
+        getApp().globalData._favDirty = true
         // 原地移除，不重载整个列表
         this.records = this.records.filter(r => r.id !== this.sheetItem.id)
         this.groupedList = groupByDate(this.records)
@@ -517,6 +514,7 @@ export default {
         if (!res.confirm) return
         await hardDelete(this.sheetItem.id)
         this._cacheValid = false
+        getApp().globalData._favDirty = true
         // 原地移除，不重载整个列表
         this.records = this.records.filter(r => r.id !== this.sheetItem.id)
         this.groupedList = groupByDate(this.records)
@@ -528,8 +526,6 @@ export default {
         uni.showToast({ title: '删除失败', icon: 'none' })
       }
     },
-    onExpandChange() {},
-    goFavorites() {
       uni.navigateTo({ url: '/pages/favorites/favorites' })
     },
     async batchDelete() {
@@ -539,6 +535,7 @@ export default {
         if (!res.confirm) return
         await batchSoftDelete(this.selectedIds)
         this._cacheValid = false
+        getApp().globalData._favDirty = true
         // 原地移除，不重载整个列表
         const idSet = new Set(this.selectedIds)
         this.records = this.records.filter(r => !idSet.has(r.id))
@@ -672,16 +669,21 @@ export default {
       try {
         const merged = contents.join(separator)
         const title = items[0].title ? `${items[0].title} 等 ${items.length} 条合并` : ''
+        // 收集被合并记录的所有标签
+        const tagIds = [...new Set(items.flatMap(it => (it._tags || []).map(t => t.id)))]
         // 查重：已有相同内容则刷新时间
         const exist = await findByContent(merged)
         if (exist) {
           await bumpRecordTime(exist.id)
+          for (const tagId of tagIds) { await addTagToRecord(exist.id, tagId) }
           logger.info('index', 'Merge: duplicate bumped', { id: exist.id })
         } else {
-          await insertRecord(merged, { title })
+          const newId = await insertRecord(merged, { title })
+          if (tagIds.length > 0) await setRecordTags(newId, tagIds)
         }
         await batchSoftDelete(items.map(it => it.id))
         this._cacheValid = false
+        getApp().globalData._favDirty = true
         logger.info('index', 'Records merged', { count: items.length, ids: items.map(it => it.id) })
         uni.showToast({ title: `已合并 ${items.length} 条记录`, icon: 'success' })
         this.exitEditMode()

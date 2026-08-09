@@ -5,6 +5,10 @@ import { autoCleanDays } from '@/utils/constants.js'
 import logger from '@/utils/logger.js'
 
 export default {
+  globalData: {
+    _indexDirty: false,
+    _favDirty: false
+  },
   async onLaunch() {
     try {
       logger.info('app', 'App launched')

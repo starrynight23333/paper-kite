@@ -13,6 +13,7 @@ export const TABLE_SQL = `CREATE TABLE IF NOT EXISTS ${TABLE_NAME} (
     is_favorite INTEGER DEFAULT 0,
     is_deleted INTEGER DEFAULT 0,
     created_at TEXT NOT NULL,
+    updated_at TEXT,
     deleted_at TEXT
   )`
 export const TABLE_CATEGORY_SQL = `CREATE TABLE IF NOT EXISTS ${TABLE_CATEGORY} (

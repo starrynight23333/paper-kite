@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <view class="page">
     <view class="section">
       <text class="section-title">导出数据</text>
@@ -7,8 +7,19 @@
         <view class="export-scope">
           <text class="scope-label">导出范围：</text>
           <view class="scope-radios">
-            <text class="scope-radio" :class="{ active: exportScope === 'all' }" @click="exportScope = 'all'">全部</text>
-            <text class="scope-radio" :class="{ active: exportScope === 'favorites' }" @click="exportScope = 'favorites'">仅收藏</text>
+            <text class="scope-radio" :class="{ active: exportScope === 'all' && selectedTagId === 0 }" @click="exportScope = 'all'; selectedTagId = 0">全部</text>
+            <text class="scope-radio" :class="{ active: exportScope === 'favorites' && selectedTagId === 0 }" @click="exportScope = 'favorites'; selectedTagId = 0">仅收藏</text>
+          </view>
+        </view>
+        <view class="export-scope" v-if="tags.length > 0">
+          <text class="scope-label">按标签：</text>
+          <view class="scope-radios tag-radios">
+            <text
+              v-for="tag in tags" :key="tag.id"
+              class="scope-radio"
+              :class="{ active: selectedTagId === tag.id }"
+              @click="selectedTagId = selectedTagId === tag.id ? 0 : tag.id"
+            >{{ tag.name }}</text>
           </view>
         </view>
         <view class="export-btns">
@@ -40,21 +51,31 @@
 
 <script>
 import { exportTxt, exportJson, openFilePicker, importJson } from '@/utils/export.js'
+import { getTags } from '@/utils/db.js'
 import logger from '@/utils/logger.js'
 
 
 export default {
   data() {
     return {
-      exportScope: 'all'
+      exportScope: 'all',
+      tags: [],
+      selectedTagId: 0
     }
   },
+  onShow() {
+    this.loadTags()
+  },
   methods: {
+    async loadTags() {
+      try { this.tags = await getTags() } catch (_) { this.tags = [] }
+    },
     async exportAsTxt() {
       uni.showLoading({ title: '生成中...' })
       try {
-        await exportTxt(this.exportScope)
-        logger.info('export', 'Exported TXT', { scope: this.exportScope })
+        const tagId = this.selectedTagId > 0 ? this.selectedTagId : null
+        await exportTxt(this.exportScope, tagId)
+        logger.info('export', 'Exported TXT', { scope: this.exportScope, tagId })
       } catch (e) {
         logger.error('export', 'Export TXT error:', e)
         uni.showToast({ title: '导出失败', icon: 'none' })
@@ -64,8 +85,9 @@ export default {
     async exportAsJson() {
       uni.showLoading({ title: '生成中...' })
       try {
-        await exportJson(this.exportScope)
-        logger.info('export', 'Exported JSON', { scope: this.exportScope })
+        const tagId = this.selectedTagId > 0 ? this.selectedTagId : null
+        await exportJson(this.exportScope, tagId)
+        logger.info('export', 'Exported JSON', { scope: this.exportScope, tagId })
       } catch (e) {
         logger.error('export', 'Export JSON error:', e)
         uni.showToast({ title: '导出失败', icon: 'none' })
@@ -111,9 +133,9 @@ export default {
   box-shadow: var(--shadow);
 }
 .export-desc { font-size: 14px; color: var(--text-secondary, #999); line-height: 1.6; display: block; margin-bottom: 16px; }
-.export-scope { display: flex; align-items: center; margin-bottom: 16px; }
-.scope-label { font-size: 14px; color: var(--text-primary, #333); margin-right: 10px; }
-.scope-radios { display: flex; gap: 8px; }
+.export-scope { display: flex; align-items: center; margin-bottom: 12px; }
+.scope-label { font-size: 14px; color: var(--text-primary, #333); margin-right: 10px; flex-shrink: 0; }
+.scope-radios { display: flex; gap: 8px; flex-wrap: wrap; }
 .scope-radio {
   font-size: 13px;
   color: var(--text-secondary, #999);

@@ -68,7 +68,7 @@
 </template>
 
 <script>
-import { getFavorites, toggleFavorite, softDelete, batchSoftDelete, batchToggleFavorite, insertRecord, findByContent, bumpRecordTime, batchGetRecordTags, getRecordTags, setRecordTags } from '@/utils/db.js'
+import { getFavorites, toggleFavorite, softDelete, batchSoftDelete, batchToggleFavorite, insertRecord, findByContent, bumpRecordTime, addTagToRecord, batchGetRecordTags, getRecordTags, setRecordTags } from '@/utils/db.js'
 import { copyToClipboard } from '@/utils/clipboard-utils.js'
 import logger from '@/utils/logger.js'
 import editModeMixin from '@/mixins/editMode.js'
@@ -128,6 +128,8 @@ export default {
               // 原地更新并从列表中移除
               item.is_favorite = 0
               this.records = this.records.filter(r => r.id !== item.id)
+              getApp().globalData._indexDirty = true
+              getApp().globalData._favDirty = true
               logger.info('favorites', 'Unfavorited', { id: item.id })
               uni.showToast({ title: '已取消收藏', icon: 'none' })
             } else if (res.tapIndex === 2) {
@@ -138,6 +140,7 @@ export default {
               await softDelete(item.id)
               // 原地移除，不重载整个列表
               this.records = this.records.filter(r => r.id !== item.id)
+              getApp().globalData._indexDirty = true
               logger.info('favorites', 'Deleted from favorites', { id: item.id })
               uni.showToast({ title: '已移至回收站', icon: 'none' })
             }
@@ -179,6 +182,8 @@ export default {
         // 原地移除，不重载整个列表
         const idSet = new Set(this.selectedIds)
         this.records = this.records.filter(r => !idSet.has(r.id))
+        getApp().globalData._indexDirty = true
+        getApp().globalData._favDirty = true
         logger.info('favorites', 'Batch deleted', { count: this.selectedIds.length })
         uni.showToast({ title: `已删除 ${this.selectedIds.length} 条`, icon: 'none' })
         this.exitEditMode()
@@ -194,6 +199,8 @@ export default {
         // 原地移除，不重载整个列表
         const idSet = new Set(this.selectedIds)
         this.records = this.records.filter(r => !idSet.has(r.id))
+        getApp().globalData._indexDirty = true
+        getApp().globalData._favDirty = true
         logger.info('favorites', 'Batch unfavorited', { count: this.selectedIds.length })
         uni.showToast({ title: `已取消收藏 ${this.selectedIds.length} 条`, icon: 'none' })
         this.exitEditMode()
@@ -274,14 +281,18 @@ export default {
       try {
         const merged = contents.join(separator)
         const title = items[0].title ? `${items[0].title} 等 ${items.length} 条合并` : ''
+        const tagIds = [...new Set(items.flatMap(it => (it._tags || []).map(t => t.id)))]
         const exist = await findByContent(merged)
         if (exist) {
           await bumpRecordTime(exist.id)
+          for (const tagId of tagIds) { await addTagToRecord(exist.id, tagId) }
           logger.info('favorites', 'Merge: duplicate bumped', { id: exist.id })
         } else {
-          await insertRecord(merged, { title })
+          const newId = await insertRecord(merged, { title })
+          if (tagIds.length > 0) await setRecordTags(newId, tagIds)
         }
         await batchSoftDelete(items.map(it => it.id))
+        getApp().globalData._indexDirty = true
         logger.info('favorites', 'Records merged', { count: items.length, ids: items.map(it => it.id) })
         uni.showToast({ title: `已合并 ${items.length} 条记录`, icon: 'success' })
         this.exitEditMode()

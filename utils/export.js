@@ -1,4 +1,4 @@
-﻿import { getAllRecords, getFavorites, findByContents, insertRecord } from './db.js'
+﻿import { getAllRecords, getFavorites, getRecordsByTag, findByContents, insertRecord } from './db.js'
 import { formatDate } from './utils.js'
 
 function applySort(records) {
@@ -34,9 +34,11 @@ async function importRecords(records) {
   return imported
 }
 
-export async function exportTxt(scope = 'all') {
+export async function exportTxt(scope = 'all', tagId = null) {
   let records = []
-  if (scope === 'all') {
+  if (tagId != null) {
+    records = await getRecordsByTag(tagId, 0, 0)
+  } else if (scope === 'all') {
     records = await getAllRecords()
   } else {
     records = await getFavorites()
@@ -61,9 +63,11 @@ export async function exportTxt(scope = 'all') {
   // #endif
 }
 
-export async function exportJson(scope = 'all') {
+export async function exportJson(scope = 'all', tagId = null) {
   let records = []
-  if (scope === 'all') {
+  if (tagId != null) {
+    records = await getRecordsByTag(tagId, 0, 0)
+  } else if (scope === 'all') {
     records = await getAllRecords()
   } else {
     records = await getFavorites()

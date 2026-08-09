@@ -71,9 +71,11 @@
         <text class="setting-value">星夜晚鸿</text>
       </view>
       <view class="setting-row" @click="openLink('https://space.bilibili.com/390167273')">
-        <text class="setting-label">Bilibili</text>
-        <text class="setting-value" style="color:var(--accent,#007AFF)">@星夜晚鸿</text>
-        <view class="icon icon-chevron-right icon-hint" style="font-size:14px;margin-left:4px"></view>
+        <text class="setting-label">哔哩哔哩</text>
+        <view style="display:flex;align-items:center;gap:4px">
+          <text class="setting-value" style="color:var(--accent,#007AFF)">@星夜晚鸿</text>
+          <view class="icon icon-chevron-right icon-hint" style="font-size:14px"></view>
+        </view>
       </view>
       <view class="setting-row" @click="openLink('https://github.com/starrynight23333/paper-kite')">
         <text class="setting-label">GitHub</text>
@@ -133,14 +135,17 @@ export default {
   onHide() {
     if (this._statusTimer) { clearInterval(this._statusTimer); this._statusTimer = null }
   },
+  onUnload() {
+    if (this._statusTimer) { clearInterval(this._statusTimer); this._statusTimer = null }
+  },
   methods: {
     loadSettings() {
       this.autoMonitor = uni.getStorageSync(STORAGE_KEY_MONITOR) ?? DEFAULT_MONITOR
-      const interval = uni.getStorageSync(STORAGE_KEY_INTERVAL) || DEFAULT_INTERVAL
+      const interval = uni.getStorageSync(STORAGE_KEY_INTERVAL) ?? DEFAULT_INTERVAL
       this.intervalIndex = Math.max(0, this.intervalValues.indexOf(interval))
-      const limit = uni.getStorageSync(STORAGE_KEY_LIMIT) || DEFAULT_LIMIT
+      const limit = uni.getStorageSync(STORAGE_KEY_LIMIT) ?? DEFAULT_LIMIT
       this.limitIndex = Math.max(0, [100, 500, 1000, 0].indexOf(limit))
-      const clean = uni.getStorageSync(STORAGE_KEY_CLEAN_DAYS) || autoCleanDays
+      const clean = uni.getStorageSync(STORAGE_KEY_CLEAN_DAYS) ?? autoCleanDays
       this.cleanDayIndex = Math.max(0, this.cleanDayOptions.indexOf(clean))
       this.showNotification = uni.getStorageSync(STORAGE_KEY_NOTIFICATION) ?? DEFAULT_NOTIFICATION
     },
