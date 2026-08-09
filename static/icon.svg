@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#007AFF"/>
+      <stop offset="100%" stop-color="#0055CC"/>
+    </linearGradient>
+  </defs>
+  <!-- 背景圆 -->
+  <circle cx="512" cy="512" r="480" fill="url(#bg)"/>
+  <!-- 纸鸢主体: 菱形 -->
+  <polygon points="512,180 720,440 512,580 304,440" fill="white" opacity="0.95"/>
+  <!-- 纸鸢骨架: 十字线 -->
+  <line x1="512" y1="180" x2="512" y2="580" stroke="#007AFF" stroke-width="8" opacity="0.3"/>
+  <line x1="304" y1="440" x2="720" y2="440" stroke="#007AFF" stroke-width="8" opacity="0.3"/>
+  <!-- 飘带: 曲线 -->
+  <path d="M512,580 Q540,680 500,780 Q470,850 520,880" fill="none" stroke="white" stroke-width="12" stroke-linecap="round" opacity="0.9"/>
+  <!-- 飘带二 -->
+  <path d="M512,580 Q480,690 510,790 Q530,840 500,870" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
+</svg>

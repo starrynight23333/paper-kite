@@ -3,7 +3,7 @@
     {
       "path": "pages/index/index",
       "style": {
-        "navigationBarTitleText": "历史剪切板"
+        "navigationBarTitleText": "纸鸢"
       }
     },
     {
@@ -33,7 +33,7 @@
   ],
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "历史剪切板",
+    "navigationBarTitleText": "纸鸢",
     "navigationBarBackgroundColor": "#FFFFFF",
     "backgroundColor": "#F5F5F5"
   },
@@ -42,18 +42,20 @@
     "selectedColor": "#007AFF",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "black",
+    "fontSize": "16px",
+    "height": "56px",
     "list": [
       {
         "pagePath": "pages/index/index",
         "text": "首页",
-        "iconPath": "static/icons/home.png",
-        "selectedIconPath": "static/icons/home-active.png"
+        "iconPath": "static/tab-home.png",
+        "selectedIconPath": "static/tab-home-active.png"
       },
       {
         "pagePath": "pages/settings/settings",
         "text": "设置",
-        "iconPath": "static/icons/settings.png",
-        "selectedIconPath": "static/icons/settings-active.png"
+        "iconPath": "static/tab-settings.png",
+        "selectedIconPath": "static/tab-settings-active.png"
       }
     ]
   },

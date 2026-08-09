@@ -2,21 +2,24 @@
 import monitor from '@/utils/clipboard.js'
 import { initDB, cleanExpiredDeleted, enforceLimit } from '@/utils/db.js'
 import { autoCleanDays } from '@/utils/constants.js'
+import logger from '@/utils/logger.js'
 
 export default {
   async onLaunch() {
     try {
+      logger.info('app', 'App launched')
       await initDB()
+      logger.info('app', 'DB initialized')
       const days = uni.getStorageSync('autoCleanDays') || autoCleanDays
       await cleanExpiredDeleted(days)
       await enforceLimit()
     } catch (e) {
-      console.error('DB init failed:', e)
+      logger.error('app', 'DB init failed', e)
     }
   },
   onShow() {
     monitor.resume()
-    if (uni.getStorageSync('showNotification') !== false) {
+    if (uni.getStorageSync('showNotification') === true) {
       import('@/utils/notification.js').then(notif => {
         notif.show()
       }).catch(() => {})
@@ -29,6 +32,7 @@ export default {
 
 <style lang="scss">
 @import '@/uni.scss';
+@import '@/static/icons.css';
 
 page {
   background-color: #F5F5F5;
@@ -50,10 +54,5 @@ page {
   padding: 0 2px;
 }
 
-.text-center { text-align: center; }
-.mt-8 { margin-top: 8px; }
-.mt-16 { margin-top: 16px; }
-.mb-8 { margin-bottom: 8px; }
-.p-16 { padding: 16px; }
 switch { transform: scale(0.85); }
 </style>

@@ -5,9 +5,12 @@
       <text class="batch-count">已选 {{ selectedCount }} 项</text>
     </view>
     <view class="batch-actions">
-      <text class="batch-btn" v-if="showPin" @click="$emit('batch-pin')">置顶</text>
-      <text class="batch-btn" v-if="showFav" @click="$emit('batch-fav')">收藏</text>
+      <text class="batch-btn" v-if="showPin" @click="$emit('batch-pin')">{{ pinLabel }}</text>
+      <text class="batch-btn" v-if="showFav" @click="$emit('batch-fav')">{{ favLabel }}</text>
       <text class="batch-btn" v-if="showRestore" @click="$emit('batch-restore')">恢复</text>
+      <text class="batch-btn" v-if="showCopy" @click="$emit('batch-copy')">复制</text>
+      <text class="batch-btn" v-if="showJoin" @click="$emit('batch-join')">拼接</text>
+      <text class="batch-btn" v-if="showMerge" @click="$emit('batch-merge')">合并</text>
       <text class="batch-btn danger" @click="$emit('batch-delete')">删除</text>
       <text class="batch-btn" @click="$emit('cancel')">取消</text>
     </view>
@@ -23,9 +26,14 @@ export default {
     isAllSelected: { type: Boolean, default: false },
     showPin: { type: Boolean, default: true },
     showFav: { type: Boolean, default: true },
-    showRestore: { type: Boolean, default: false }
+    pinLabel: { type: String, default: '置顶' },
+    favLabel: { type: String, default: '收藏' },
+    showRestore: { type: Boolean, default: false },
+    showCopy: { type: Boolean, default: false },
+    showJoin: { type: Boolean, default: false },
+    showMerge: { type: Boolean, default: false }
   },
-  emits: ['toggle-all', 'batch-pin', 'batch-fav', 'batch-restore', 'batch-delete', 'cancel'],
+  emits: ['toggle-all', 'batch-pin', 'batch-fav', 'batch-restore', 'batch-delete', 'batch-copy', 'batch-join', 'batch-merge', 'cancel'],
   methods: {
     toggleSelectAll() {
       this.$emit('toggle-all')

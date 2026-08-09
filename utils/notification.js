@@ -1,4 +1,5 @@
 ﻿// #ifdef APP-PLUS
+import logger from './logger.js'
 let _notificationId = 1001
 
 export function show() {
@@ -17,10 +18,10 @@ export function show() {
     if (Build.VERSION.SDK_INT >= 26) {
       const channel = new NotificationChannel(
         'clipboard_monitor',
-        '剪切板监听',
+        '剪切板捕获',
         NotificationManager.IMPORTANCE_LOW
       )
-      channel.setDescription('剪切板监听服务通知')
+      channel.setDescription('剪切板捕获服务通知')
       channel.setShowBadge(false)
       manager.createNotificationChannel(channel)
       // Replace with setDescription for older APIs
@@ -35,11 +36,11 @@ export function show() {
     )
 
     const builder = new NotificationBuilder(main, 'clipboard_monitor')
-    builder.setContentTitle('历史剪切板')
+    builder.setContentTitle('剪贴板')
     try {
-      builder.setContentText('剪切板监听中')
+      builder.setContentText('剪切板捕获中')
     } catch(_) {
-      builder.setTicker('剪切板监听中')
+      builder.setTicker('剪切板捕获中')
     }
     builder.setSmallIcon(main.getApplicationInfo().icon)
     builder.setOngoing(true)
@@ -48,7 +49,7 @@ export function show() {
 
     manager.notify(_notificationId, builder.build())
   } catch (e) {
-    console.error('Notification error:', e)
+    logger.error('notification', 'Notification error:', e)
   }
 }
 

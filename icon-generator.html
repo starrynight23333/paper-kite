@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>纸鸢图标生成器</title>
+<style>
+  body { font-family: -apple-system, sans-serif; max-width: 500px; margin: 30px auto; padding: 0 16px; text-align: center; }
+  h1 { color: #007AFF; margin-bottom: 4px; }
+  .sub { color: #999; font-size: 13px; margin-bottom: 20px; }
+  .preview img { width: 120px; height: 120px; border-radius: 26px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+  button { display: block; width: 100%; padding: 14px; font-size: 16px; border: none; border-radius: 10px; cursor: pointer; margin-bottom: 10px; }
+  .btn-download { background: #007AFF; color: #fff; font-weight: bold; }
+  .btn-download:hover { background: #005DD9; }
+  .info { margin-top: 24px; padding: 16px; background: #f5f5f5; border-radius: 10px; text-align: left; font-size: 13px; color: #666; line-height: 1.8; }
+  .info code { background: #e0e0e0; padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+  canvas { display: none; }
+</style>
+</head>
+<body>
+<h1>🪁 纸鸢 App 图标</h1>
+<p class="sub">点击下方按钮下载 PNG，放到项目 static/ 目录</p>
+
+<div class="preview">
+  <img id="preview" alt="纸鸢图标预览">
+</div>
+<br>
+
+<button class="btn-download" onclick="downloadSize(1024, 'icon-1024.png')">
+  下载 1024×1024（推荐：放 static/icon.png）
+</button>
+
+<button class="btn-download" style="background:#34C759" onclick="downloadSize(192, 'icon-192.png')">
+  下载 192×192（xxxhdpi）
+</button>
+
+<button class="btn-download" style="background:#FF9500" onclick="downloadAll()">
+  下载全部 6 个尺寸
+</button>
+
+<div class="info">
+  <b>使用方法：</b><br>
+  1. 用桌面浏览器打开本 HTML 文件<br>
+  2. 点击下载按钮，PNG 自动保存<br>
+  3. 将 <code>icon-1024.png</code> 放到 <code>static/icon.png</code><br>
+  4. HBuilder 云打包会自动生成各尺寸图标<br><br>
+  <b>需要的后缀：</b><code>.png</code>（PNG 格式）<br>
+  <b>需要的尺寸：</b>1024×1024 一张即可，打包工具自动裁切<br>
+  如果手动配置：48 / 72 / 96 / 144 / 192 / 512
+</div>
+
+<canvas id="c"></canvas>
+
+<script>
+// 内嵌 SVG，不依赖外部文件
+const SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#007AFF"/>
+      <stop offset="100%" stop-color="#0055CC"/>
+    </linearGradient>
+  </defs>
+  <circle cx="512" cy="512" r="480" fill="url(#bg)"/>
+  <polygon points="512,180 720,440 512,580 304,440" fill="white" opacity="0.95"/>
+  <line x1="512" y1="180" x2="512" y2="580" stroke="#007AFF" stroke-width="8" opacity="0.3"/>
+  <line x1="304" y1="440" x2="720" y2="440" stroke="#007AFF" stroke-width="8" opacity="0.3"/>
+  <path d="M512,580 Q540,680 500,780 Q470,850 520,880" fill="none" stroke="white" stroke-width="12" stroke-linecap="round" opacity="0.9"/>
+  <path d="M512,580 Q480,690 510,790 Q530,840 500,870" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" opacity="0.7"/>
+</svg>`;
+
+function render(w, h) {
+  return new Promise(resolve => {
+    const c = document.getElementById('c');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    const img = new Image();
+    img.onload = () => { ctx.drawImage(img, 0, 0, w, h); c.toBlob(b => resolve(b), 'image/png'); };
+    img.src = URL.createObjectURL(new Blob([SVG], { type: 'image/svg+xml' }));
+  });
+}
+
+function save(blob, name) {
+  const a = document.createElement('a');
+  a.download = name;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function downloadSize(s, name) {
+  save(await render(s, s), name);
+}
+
+async function downloadAll() {
+  for (const s of [48, 72, 96, 144, 192, 512]) {
+    save(await render(s, s), `icon-${s}.png`);
+  }
+}
+
+// 页面加载时预览
+render(512, 512).then(b => {
+  document.getElementById('preview').src = URL.createObjectURL(b);
+});
+</script>
+</body>
+</html>

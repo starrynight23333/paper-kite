@@ -13,12 +13,12 @@
         </view>
         <view class="export-btns">
           <view class="export-btn" @click="exportAsTxt">
-            <text class="export-btn-icon">&#x1F4C4;</text>
+            <view class="icon icon-file" style="font-size:28px;display:block;margin-bottom:6px;color:var(--accent,#007AFF)"></view>
             <text class="export-btn-title">导出 TXT</text>
             <text class="export-btn-desc">纯文本，人类可读</text>
           </view>
           <view class="export-btn" @click="exportAsJson">
-            <text class="export-btn-icon">&#x1F4BE;</text>
+            <view class="icon icon-download" style="font-size:28px;display:block;margin-bottom:6px;color:var(--accent,#007AFF)"></view>
             <text class="export-btn-title">导出 JSON</text>
             <text class="export-btn-desc">结构化数据，可导入恢复</text>
           </view>
@@ -40,6 +40,7 @@
 
 <script>
 import { exportTxt, exportJson, openFilePicker, importJson } from '@/utils/export.js'
+import logger from '@/utils/logger.js'
 
 
 export default {
@@ -53,8 +54,9 @@ export default {
       uni.showLoading({ title: '生成中...' })
       try {
         await exportTxt(this.exportScope)
+        logger.info('export', 'Exported TXT', { scope: this.exportScope })
       } catch (e) {
-        console.error('Export TXT error:', e)
+        logger.error('export', 'Export TXT error:', e)
         uni.showToast({ title: '导出失败', icon: 'none' })
         uni.hideLoading()
       }
@@ -63,8 +65,9 @@ export default {
       uni.showLoading({ title: '生成中...' })
       try {
         await exportJson(this.exportScope)
+        logger.info('export', 'Exported JSON', { scope: this.exportScope })
       } catch (e) {
-        console.error('Export JSON error:', e)
+        logger.error('export', 'Export JSON error:', e)
         uni.showToast({ title: '导出失败', icon: 'none' })
         uni.hideLoading()
       }
@@ -77,6 +80,9 @@ export default {
         const count = await importJson(filePath)
         uni.hideLoading()
         if (count > 0) {
+          getApp().globalData._indexDirty = true
+          getApp().globalData._favDirty = true
+          logger.info('export', 'Imported records', { count })
           uni.showModal({ title: '导入成功', content: `成功导入 ${count} 条记录`, showCancel: false, confirmText: '确定' })
         } else if (count === 0) {
           uni.showModal({ title: '导入结果', content: '文件中无新记录需要导入（已存在或为空）', showCancel: false, confirmText: '确定' })
@@ -84,7 +90,7 @@ export default {
           uni.showModal({ title: '导入失败', content: '导入过程中发生错误，请检查文件格式', showCancel: false, confirmText: '确定' })
         }
       } catch (e) {
-        console.error('Import error:', e)
+        logger.error('export', 'Import error:', e)
         uni.hideLoading()
         uni.showModal({ title: '导入失败', content: '读取文件或解析数据失败，请确认文件是有效的 JSON 备份', showCancel: false, confirmText: '确定' })
       }
@@ -126,7 +132,6 @@ export default {
   border: 1px solid var(--border-color, #eee);
 }
 .export-btn:active { opacity: 0.7; }
-.export-btn-icon { font-size: 28px; display: block; margin-bottom: 6px; }
 .export-btn-title { font-size: 15px; color: var(--text-primary, #333); display: block; margin-bottom: 4px; }
 .export-btn-desc { font-size: 11px; color: var(--text-hint, #ccc); display: block; }
 .import-btn {

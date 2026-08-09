@@ -1,7 +1,7 @@
 {
-    "name" : "历史剪切板",
+    "name" : "纸鸢",
     "appid" : "__UNI__HISTORY_CLIPBOARD",
-    "description" : "历史剪切板管理应用",
+    "description" : "纸鸢 - 剪切板管理工具",
     "versionName" : "1.0.0",
     "versionCode" : "100",
     "transformPx" : false,
@@ -25,7 +25,8 @@
                     "<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\"/>"
                 ],
                 "minSdkVersion" : 21,
-                "targetSdkVersion" : 33
+                "targetSdkVersion" : 33,
+                "icon" : "static/icon.png"
             },
             "ios" : {},
             "sdkConfigs" : {},

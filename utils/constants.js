@@ -1,6 +1,8 @@
 ﻿export const DB_NAME = 'clipboard'
 export const TABLE_NAME = 'clipboard_history'
 export const TABLE_CATEGORY = 'categories'
+export const TABLE_TAG = 'tags'
+export const TABLE_RECORD_TAG = 'record_tags'
 export const TABLE_SQL = `CREATE TABLE IF NOT EXISTS ${TABLE_NAME} (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT,
@@ -17,6 +19,17 @@ export const TABLE_CATEGORY_SQL = `CREATE TABLE IF NOT EXISTS ${TABLE_CATEGORY} 
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     sort_order INTEGER DEFAULT 0
+  )`
+export const TABLE_TAG_SQL = `CREATE TABLE IF NOT EXISTS ${TABLE_TAG} (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE
+  )`
+export const TABLE_RECORD_TAG_SQL = `CREATE TABLE IF NOT EXISTS ${TABLE_RECORD_TAG} (
+    record_id INTEGER NOT NULL,
+    tag_id INTEGER NOT NULL,
+    PRIMARY KEY (record_id, tag_id),
+    FOREIGN KEY (record_id) REFERENCES ${TABLE_NAME}(id) ON DELETE CASCADE,
+    FOREIGN KEY (tag_id) REFERENCES ${TABLE_TAG}(id) ON DELETE CASCADE
   )`
 
 export const STORAGE_KEY_MONITOR = 'autoMonitor'

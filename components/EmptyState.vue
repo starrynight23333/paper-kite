@@ -1,6 +1,6 @@
 ﻿<template>
   <view class="empty-state">
-    <text class="empty-icon">{{ icon }}</text>
+    <view class="icon empty-icon" :class="iconClass" style="font-size:48px;margin-bottom:16px"></view>
     <text class="empty-title">{{ title }}</text>
     <text class="empty-desc" v-if="desc">{{ desc }}</text>
     <slot></slot>
@@ -10,9 +10,14 @@
 <script>
 export default {
   props: {
-    icon: { type: String, default: '&#x1F4CB;' },
+    icon: { type: String, default: 'icon-clipboard' },
     title: { type: String, default: '暂无记录' },
     desc: { type: String, default: '' }
+  },
+  computed: {
+    iconClass() {
+      return this.icon || 'icon-clipboard'
+    }
   }
 }
 </script>
@@ -25,10 +30,9 @@ export default {
   justify-content: center;
   padding: 60px 30px;
 }
-.empty-icon { font-size: 48px; margin-bottom: 16px; }
 .empty-title {
   font-size: 17px;
-  color: var(--text-secondary, #999);
+  color: var(--text-hint, #999);
   margin-bottom: 8px;
 }
 .empty-desc {

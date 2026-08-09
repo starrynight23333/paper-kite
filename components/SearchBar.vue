@@ -1,7 +1,7 @@
 ﻿<template>
   <view class="search-bar">
     <view class="search-input-wrap">
-      <text class="search-icon">&#x1F50D;</text>
+      <view class="icon icon-search icon-hint" style="font-size:16px;margin-right:8px"></view>
       <input
         class="search-input"
         v-model="keyword"
@@ -10,7 +10,7 @@
         @input="onInput"
         confirm-type="search"
       />
-      <text class="clear-btn" v-if="keyword" @click="clear">&#x2716;</text>
+      <view class="icon icon-close icon-hint" v-if="keyword" @click="clear" style="font-size:16px;padding:4px"></view>
     </view>
     <text class="cancel-btn" v-if="showCancel" @click="$emit('cancel')">取消</text>
   </view>
@@ -71,13 +71,11 @@ export default {
   padding: 6px 12px;
   border: 1px solid var(--border-color, #eee);
 }
-.search-icon { font-size: 16px; margin-right: 8px; color: var(--text-hint, #ccc); }
 .search-input {
   flex: 1;
   font-size: 15px;
   color: var(--text-primary, #333);
   height: 30px;
 }
-.clear-btn { font-size: 16px; color: var(--text-hint, #ccc); padding: 4px; }
 .cancel-btn { font-size: 15px; color: var(--accent, #007AFF); margin-left: 10px; flex-shrink: 0; }
 </style>

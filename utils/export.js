@@ -1,19 +1,56 @@
-﻿import { getAllRecords, findByContent, insertRecord } from './db.js'
+﻿import { getAllRecords, getFavorites, findByContents, insertRecord } from './db.js'
 import { formatDate } from './utils.js'
+
+function applySort(records) {
+  const field = uni.getStorageSync('sortField') || 'created_at'
+  const order = uni.getStorageSync('sortOrder') || 'desc'
+  if (field === 'length') {
+    records.sort((a, b) => {
+      const diff = (a.content || '').length - (b.content || '').length
+      return order === 'desc' ? -diff : diff
+    })
+  } else if (order === 'asc') {
+    records.sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
+  }
+  return records
+}
+
+async function importRecords(records) {
+  const contents = records.map(r => r.content).filter(Boolean)
+  if (contents.length === 0) return 0
+  const existingSet = await findByContents(contents)
+  let imported = 0
+  for (const r of records) {
+    if (!r.content) continue
+    if (existingSet.has((r.content || '').trim())) continue
+    await insertRecord(r.content, {
+      title: r.title || '',
+      isPinned: r.is_pinned ? 1 : 0,
+      isFavorite: r.is_favorite ? 1 : 0,
+      createdAt: r.created_at
+    })
+    imported++
+  }
+  return imported
+}
 
 export async function exportTxt(scope = 'all') {
   let records = []
   if (scope === 'all') {
     records = await getAllRecords()
   } else {
-    records = (await getAllRecords()).filter(r => r.is_favorite == 1)
+    records = await getFavorites()
   }
   if (records.length === 0) {
     uni.hideLoading()
     uni.showToast({ title: '没有可导出的记录', icon: 'none' })
     return
   }
-  const lines = records.map(r => `[${formatDate(r.created_at)}]\n${r.content}`)
+  records = applySort(records)
+  const lines = records.map(r => {
+    const head = r.title ? `[${formatDate(r.created_at)}] ${r.title}` : `[${formatDate(r.created_at)}]`
+    return head + '\n' + r.content
+  })
   const content = lines.join('\n\n')
   uni.hideLoading()
   // #ifdef APP-PLUS
@@ -29,14 +66,16 @@ export async function exportJson(scope = 'all') {
   if (scope === 'all') {
     records = await getAllRecords()
   } else {
-    records = (await getAllRecords()).filter(r => r.is_favorite == 1)
+    records = await getFavorites()
   }
   if (records.length === 0) {
     uni.hideLoading()
     uni.showToast({ title: '没有可导出的记录', icon: 'none' })
     return
   }
+  records = applySort(records)
   const exportData = records.map(r => ({
+    title: r.title || '',
     content: r.content,
     is_pinned: r.is_pinned,
     is_favorite: r.is_favorite,
@@ -108,23 +147,6 @@ export function importJson(filePath) {
     reject(new Error('not supported'))
     // #endif
   })
-}
-
-async function importRecords(records) {
-  let imported = 0
-  for (const r of records) {
-    if (!r.content) continue
-    const exist = await findByContent(r.content)
-    if (!exist) {
-      await insertRecord(r.content, {
-        isPinned: r.is_pinned ? 1 : 0,
-        isFavorite: r.is_favorite ? 1 : 0,
-        createdAt: r.created_at
-      })
-      imported++
-    }
-  }
-  return imported
 }
 
 export function openFilePicker() {
