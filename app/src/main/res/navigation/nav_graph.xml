@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/homeFragment">
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="com.starrynight.paperkite.ui.home.HomeFragment"
+        android:label="首页" />
+
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="com.starrynight.paperkite.ui.settings.SettingsFragment"
+        android:label="设置" />
+
+    <fragment
+        android:id="@+id/searchFragment"
+        android:name="com.starrynight.paperkite.ui.search.SearchFragment"
+        android:label="搜索" />
+
+    <fragment
+        android:id="@+id/favoritesFragment"
+        android:name="com.starrynight.paperkite.ui.favorites.FavoritesFragment"
+        android:label="收藏" />
+
+    <fragment
+        android:id="@+id/recycleBinFragment"
+        android:name="com.starrynight.paperkite.ui.recycle.RecycleBinFragment"
+        android:label="回收站" />
+
+    <fragment
+        android:id="@+id/exportFragment"
+        android:name="com.starrynight.paperkite.ui.export.ExportFragment"
+        android:label="备份数据" />
+
+    <activity
+        android:id="@+id/detailActivity"
+        android:name="com.starrynight.paperkite.ui.detail.DetailActivity"
+        android:label="详情" />
+</navigation>

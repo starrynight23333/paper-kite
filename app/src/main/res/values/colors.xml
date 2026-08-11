@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="bg_primary">#F5F5F5</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="text_primary">#333333</color>
+    <color name="text_secondary">#999999</color>
+    <color name="text_hint">#CCCCCC</color>
+    <color name="accent">#007AFF</color>
+    <color name="accent_light">#E8F4FD</color>
+    <color name="danger">#FF3B30</color>
+    <color name="star_color">#FF9500</color>
+    <color name="pin_color">#007AFF</color>
+    <color name="success">#34C759</color>
+    <color name="divider_color">#F0F0F0</color>
+    <color name="border_color">#EEEEEE</color>
+    <color name="highlight_bg">#E8F4FD</color>
+</resources>
