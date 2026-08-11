@@ -16,6 +16,7 @@ gson = "2.10.1"
 fragmentKtx = "1.6.2"
 ksp = "2.2.10-2.0.2"
 flexbox = "3.0.0"
+dynamicanimation = "1.0.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -51,6 +52,7 @@ androidx-fragment-ktx = { group = "androidx.fragment", name = "fragment-ktx", ve
 
 # FlexboxLayout
 flexbox = { group = "com.google.android.flexbox", name = "flexbox", version.ref = "flexbox" }
+dynamicanimation = { group = "androidx.dynamicanimation", name = "dynamicanimation", version.ref = "dynamicanimation" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

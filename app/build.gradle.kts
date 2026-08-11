@@ -61,6 +61,9 @@ dependencies {
     // FlexboxLayout
     implementation(libs.flexbox)
 
+    // Spring Animation
+    implementation(libs.dynamicanimation)
+
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)

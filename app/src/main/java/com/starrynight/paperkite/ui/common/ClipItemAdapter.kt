@@ -9,6 +9,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import android.animation.ObjectAnimator
+import android.view.animation.DecelerateInterpolator
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -40,11 +42,13 @@ class ClipItemAdapter(
     var onSwipeFavorite: ((Long) -> Unit)? = null
     var onSwipeDelete: ((Long) -> Unit)? = null
 
-    fun setHighlightKeyword(kw: String) {
-        highlightKeyword = kw
-    }
+    // ── Open-item tracking ────────────────────────────────────────────
+    private var openItemId: Long? = null
+    private var openForeground: View? = null
 
+    fun setHighlightKeyword(kw: String) { highlightKeyword = kw }
     fun setEditMode(mode: Boolean) {
+        if (mode) closeOpenItem()
         editMode = mode
     }
 
@@ -56,7 +60,18 @@ class ClipItemAdapter(
         onItemMoved?.invoke(fromPos, toPos)
     }
 
+    /** Programmatically close the currently open swipe menu. */
+    fun closeOpenItem() {
+        openForeground?.let { fg ->
+            springTo(fg, 0f)
+            (fg.parent as? SwipeItemLayout)?.isOpen = false
+        }
+        openItemId = null
+        openForeground = null
+    }
+
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val swipeRoot: SwipeItemLayout = view.findViewById(R.id.swipe_root)
         val swipeBg: View = view.findViewById(R.id.swipe_bg)
         val swipeForeground: View = view.findViewById(R.id.swipe_foreground)
         val swipeCopy: View = view.findViewById(R.id.swipe_copy)
@@ -87,7 +102,59 @@ class ClipItemAdapter(
         val record = item.record
         val context = holder.itemView.context
 
-        // Title: explicit title always shown; auto-extract only for multi-line content
+        // ── Reset foreground (for recycled views) ──────────────────────
+        if (openItemId == record.id) {
+            // This item was the open one — keep its state
+        } else {
+            holder.swipeForeground.translationX = 0f
+        }
+
+        // ── SwipeItemLayout handlers ───────────────────────────────────
+        var swipeStartX = 0f
+        var maxSwipeDx = 0f
+
+        holder.swipeRoot.swipeEnabled = !editMode
+        holder.swipeRoot.onSwipeStart = {
+            // Close previously open item
+            if (openItemId != null && openItemId != record.id) {
+                closeOpenItem()
+            }
+            swipeStartX = holder.swipeForeground.translationX
+            if (maxSwipeDx == 0f && holder.swipeBg.width > 0) {
+                maxSwipeDx = -holder.swipeBg.width.toFloat()
+            }
+        }
+        holder.swipeRoot.onSwipeMove = { dx ->
+            if (maxSwipeDx == 0f && holder.swipeBg.width > 0) {
+                maxSwipeDx = -holder.swipeBg.width.toFloat()
+            }
+            if (maxSwipeDx < 0f) {
+                val x = (swipeStartX + dx).coerceIn(maxSwipeDx, 0f)
+                holder.swipeForeground.translationX = x
+            }
+        }
+        holder.swipeRoot.onSwipeEnd = {
+            if (maxSwipeDx == 0f && holder.swipeBg.width > 0) {
+                maxSwipeDx = -holder.swipeBg.width.toFloat()
+            }
+            if (maxSwipeDx < 0f) {
+                val currentX = holder.swipeForeground.translationX
+                val threshold = maxSwipeDx * 0.4f
+                if (currentX <= threshold) {
+                    springTo(holder.swipeForeground, maxSwipeDx)
+                    openItemId = record.id
+                    openForeground = holder.swipeForeground
+                    holder.swipeRoot.isOpen = true
+                } else {
+                    springTo(holder.swipeForeground, 0f)
+                    openItemId = null
+                    openForeground = null
+                    holder.swipeRoot.isOpen = false
+                }
+            }
+        }
+
+        // ── Content binding ────────────────────────────────────────────
         val firstLine = record.content.lines().firstOrNull { it.isNotBlank() }?.trim()
         val rest = record.content.trimStart().removePrefix(firstLine ?: "").trimStart('\n', '\r', ' ')
         val displayTitle = when {
@@ -95,7 +162,6 @@ class ClipItemAdapter(
             firstLine != null && rest.isNotEmpty() -> firstLine.take(100)
             else -> null
         }
-
         if (displayTitle.isNullOrBlank()) {
             holder.tvTitle.visibility = View.GONE
         } else {
@@ -103,7 +169,6 @@ class ClipItemAdapter(
             holder.tvTitle.text = displayTitle
         }
 
-        // Content — always use full content, maxLines handles truncation visually
         val displayContent = if (highlightKeyword.isNotEmpty()) {
             val highlighted = TextUtils.highlightText(record.content, highlightKeyword)
             SpannableString(
@@ -115,10 +180,7 @@ class ClipItemAdapter(
         holder.tvContent.text = displayContent
         holder.tvContent.maxLines = 2
 
-        // Time
         holder.tvTime.text = TimeUtils.formatTime(record.createdAt)
-
-        // Char count
         holder.tvCharCount.text = "${record.content.length}字"
 
         // Tags
@@ -144,7 +206,7 @@ class ClipItemAdapter(
             }
         }
 
-        // Checkbox + selection highlight (driven by data, not internal set)
+        // Checkbox
         if (editMode) {
             holder.checkboxContainer.visibility = View.VISIBLE
             holder.checkbox.isChecked = item.isSelected
@@ -158,38 +220,40 @@ class ClipItemAdapter(
             holder.selectionOverlay.visibility = View.GONE
         }
 
-        // Reset foreground translation (for recycled views)
-        holder.swipeForeground.translationX = 0f
-
-        // Swipe action button click listeners — only respond if menu is actually open
+        // ── Swipe button clicks ────────────────────────────────────────
         holder.swipeCopy.setOnClickListener {
             if (holder.swipeForeground.translationX < -10f) {
                 onSwipeCopy?.invoke(record.id)
-                (holder.itemView.tag as? SwipeCallback)?.closeSwiped()
+                closeOpenItem()
             }
         }
         holder.swipeEdit.setOnClickListener {
             if (holder.swipeForeground.translationX < -10f) {
                 onSwipeEdit?.invoke(record.id)
-                (holder.itemView.tag as? SwipeCallback)?.closeSwiped()
+                closeOpenItem()
             }
         }
         holder.swipeFav.setOnClickListener {
             if (holder.swipeForeground.translationX < -10f) {
                 onSwipeFavorite?.invoke(record.id)
-                (holder.itemView.tag as? SwipeCallback)?.closeSwiped()
+                closeOpenItem()
             }
         }
         holder.swipeDelete.setOnClickListener {
             if (holder.swipeForeground.translationX < -10f) {
                 onSwipeDelete?.invoke(record.id)
-                (holder.itemView.tag as? SwipeCallback)?.closeSwiped()
+                closeOpenItem()
             }
         }
 
-        // Click handling: edit mode → toggle, else single/double-tap
+        // ── Click / long-press ─────────────────────────────────────────
         holder.itemView.setOnClickListener(null)
         holder.itemView.setOnClickListener { v ->
+            if (holder.swipeForeground.translationX < -10f) {
+                // Menu is open — tap to close
+                closeOpenItem()
+                return@setOnClickListener
+            }
             if (editMode) {
                 onCheckToggle?.invoke(record.id)
             } else if (onItemDoubleTap != null) {
@@ -219,7 +283,7 @@ class ClipItemAdapter(
             true
         }
 
-        // Left border color based on state
+        // Left border
         val hasBorder = record.isPinned || record.isFavorite
         val borderColorRes = when {
             record.isPinned && record.isFavorite -> R.color.accent
@@ -233,9 +297,35 @@ class ClipItemAdapter(
         } else {
             holder.leftBorder.visibility = View.GONE
         }
-        // Card is now nested inside swipe_foreground FrameLayout
         val card = (holder.swipeForeground as? ViewGroup)?.getChildAt(0) as? com.google.android.material.card.MaterialCardView
         card?.strokeWidth = 0
+
+        // Store SwipeCallback reference on itemView (used by buttons to close)
+        holder.itemView.tag = null
+    }
+
+    override fun onViewRecycled(holder: ViewHolder) {
+        super.onViewRecycled(holder)
+        if (openForeground === holder.swipeForeground) {
+            openItemId = null
+            openForeground = null
+        }
+        holder.swipeForeground.translationX = 0f
+        holder.swipeRoot.isOpen = false
+        // Clear callbacks to prevent leaks
+        holder.swipeRoot.onSwipeStart = null
+        holder.swipeRoot.onSwipeMove = null
+        holder.swipeRoot.onSwipeEnd = null
+    }
+
+    // ── Helpers ──────────────────────────────────────────────────────
+
+    private fun springTo(view: View, target: Float) {
+        view.animate()
+            .translationX(target)
+            .setDuration(200)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
     }
 
     private fun createBadge(context: Context, text: String, bgColorRes: Int): TextView {
