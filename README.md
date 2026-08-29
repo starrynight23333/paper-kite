@@ -84,6 +84,10 @@ app/src/main/java/com/starrynight/paperkite/
 
 技术栈：Kotlin · MVVM · LiveData/ViewModel · RecyclerView · Coroutines · SQLiteOpenHelper · Gson · Shizuku（AIDL）
 
+## 📄 License
+
+本项目基于 [MIT License](LICENSE) 开源。
+
 ---
 
 *愿你剪下的每一段文字，都能在需要的时刻被找回。*
