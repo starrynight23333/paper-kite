@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -19,13 +20,25 @@
             android:textSize="16sp"
             android:textColor="@color/text_primary"
             android:textStyle="bold"
-            android:text="回收站" />
+            android:text="@string/recycle_title" />
+
+        <TextView
+            android:id="@+id/btn_clear_all"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/clear_all"
+            android:textSize="13sp"
+            android:textColor="@color/danger"
+            android:paddingTop="8dp" android:paddingBottom="8dp" android:paddingStart="12dp" android:paddingEnd="12dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_marginEnd="8dp" />
 
         <TextView
             android:id="@+id/btn_edit_mode"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="编辑"
+            android:text="@string/edit"
             android:textSize="14sp"
             android:textColor="@color/text_secondary"
             android:paddingTop="8dp" android:paddingBottom="8dp" android:paddingStart="12dp" android:paddingEnd="12dp"
@@ -34,12 +47,23 @@
             android:background="@drawable/bg_pill" />
     </LinearLayout>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rv_records"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false" />
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_records"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false" />
+
+        <com.starrynight.paperkite.ui.common.FastScrollBar
+            android:id="@+id/fast_scroll_bar"
+            android:layout_width="20dp"
+            android:layout_height="match_parent"
+            android:layout_gravity="end" />
+    </FrameLayout>
 
     <!-- Batch actions -->
     <LinearLayout
@@ -59,7 +83,7 @@
             android:layout_height="48dp"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="恢复选中"
+            android:text="@string/restore_selected"
             android:textSize="15sp"
             android:textColor="@color/white"
             android:background="@color/accent"
@@ -72,7 +96,7 @@
             android:layout_height="48dp"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="彻底删除"
+            android:text="@string/hard_delete"
             android:textSize="15sp"
             android:textColor="@color/danger"
             android:background="@color/card_bg"

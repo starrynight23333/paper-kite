@@ -3,7 +3,7 @@
     <string name="app_name">纸鸢</string>
     <string name="tab_home">首页</string>
     <string name="tab_settings">设置</string>
-    <string name="search_hint">搜索剪切板</string>
+    <string name="search_hint">搜索剪贴板</string>
     <string name="cancel">取消</string>
     <string name="done">完成</string>
     <string name="edit">编辑</string>
@@ -16,22 +16,16 @@
     <string name="hard_delete">彻底删除</string>
     <string name="select_all">全选</string>
     <string name="deselect_all">取消全选</string>
-    <string name="no_records">暂无剪切板记录</string>
-    <string name="no_records_desc">复制文本后，打开 App 即可自动记录</string>
-    <string name="no_record_desc_off">开启自动捕获后，复制内容将自动保存</string>
-    <string name="no_favorites">暂无收藏记录</string>
-    <string name="no_favorites_desc">在首页长按记录即可收藏</string>
-    <string name="trash_empty">回收站为空</string>
-    <string name="trash_empty_desc">删除的记录会出现在这里</string>
+    <string name="no_records">暂无剪贴板记录</string>
     <string name="all">全部</string>
     <string name="expand">展开</string>
     <string name="collapse">收起</string>
     <string name="new_text">新建文本</string>
-    <string name="new_tag">新建标签</string>
-    <string name="manage_tags">管理标签</string>
+    <string name="new_tag">新建分组</string>
+    <string name="manage_tags">管理分组</string>
     <string name="version">1.0.0</string>
     <string name="developer">星夜晚鸿</string>
-    <string name="about_desc">历史剪切板管理工具，自动记录、标签分类、搜索回溯，让每一次复制都有迹可循。</string>
+    <string name="about_desc">历史剪贴板管理工具，自动记录、分组分类、搜索回溯，让每一次复制都有迹可循。</string>
     <string name="trash_auto_clean">回收站记录将在 %d 天后自动清理</string>
     <string name="clear_trash">清空回收站</string>
     <string name="search_history">搜索历史</string>
@@ -42,8 +36,8 @@
     <string name="backup_data">备份数据</string>
     <string name="export_logs">导出日志</string>
     <string name="auto_monitor">自动捕获</string>
-    <string name="monitor_interval">捕获间隔</string>
-    <string name="notification_bar">通知栏常驻</string>
+    <string name="poll_interval">轮询间隔</string>
+    <string name="poll_interval_custom">自定义…</string>
     <string name="record_limit">历史记录上限</string>
     <string name="auto_clean">回收站自动清理</string>
     <string name="capture_status">捕获状态</string>
@@ -55,7 +49,295 @@
     <string name="bilibili">哔哩哔哩</string>
     <string name="favorite">收藏</string>
     <string name="edit_favorites">管理收藏</string>
-    <string name="accessibility_description">纸鸢需要无障碍权限以在后台自动捕获剪切板内容。开启后，每当您复制文字时，纸鸢会自动保存记录。我们不会读取屏幕上的其他内容，仅提取您主动复制时的选中文字。</string>
-    <string name="accessibility_label">无障碍捕获</string>
-    <string name="accessibility_not_enabled">无障碍服务未开启，后台无法捕获剪切板</string>
+    <string name="word_pick">分词</string>
+    <string name="word_picker_by_char">逐字</string>
+    <string name="word_picker_select_all">全选</string>
+    <string name="word_picker_clear">清除</string>
+    <string name="word_picker_copy">复制</string>
+    <string name="word_picker_copied">已复制选中内容</string>
+
+    <!-- 图标字形（按钮用 Unicode 符号，统一入 string 便于后续国际化） -->
+    <string name="icon_undo">↩</string>
+    <string name="icon_redo">↪</string>
+    <string name="icon_add">+</string>
+    <string name="icon_check">✓</string>
+    <string name="icon_view_mode">⊞</string>
+    <string name="icon_sort">⇅</string>
+    <string name="icon_reset">↺</string>
+    <string name="icon_chevron">›</string>
+
+    <!-- 权限管理 -->
+    <string name="permission_management">权限管理</string>
+    <string name="perm_notification">通知</string>
+    <string name="perm_overlay">悬浮窗</string>
+    <string name="perm_shizuku">Shizuku</string>
+    <string name="perm_battery">忽略电池优化</string>
+    <string name="perm_granted">已开启</string>
+    <string name="perm_not_granted">未开启</string>
+    <string name="perm_shizuku_unavailable">未运行</string>
+
+    <!-- 存储占用 -->
+    <string name="storage_usage">存储占用</string>
+    <string name="storage_refresh">刷新</string>
+    <string name="storage_cache">缓存</string>
+    <string name="storage_logs">日志</string>
+    <string name="storage_history">历史记录</string>
+    <string name="clear">清理</string>
+
+    <!-- 悬浮窗 / Shizuku 开关 -->
+    <string name="floating_edge">悬浮边栏</string>
+    <string name="overlay_capture">悬浮窗捕获</string>
+    <string name="shizuku_capture">Shizuku 捕获</string>
+    <string name="hide_from_recents">隐藏后台任务</string>
+    <string name="clear_history_confirm">将清空全部历史记录，此操作不可恢复。确定继续吗？</string>
+
+    <!-- 自定义边栏 -->
+    <string name="customize_gesture_bar">自定义边栏</string>
+    <string name="edge_position">位置</string>
+    <string name="style_width">样式宽度</string>
+    <string name="style_height">样式高度</string>
+    <string name="trigger_area">触发区域</string>
+    <string name="trigger_width">触发宽度</string>
+    <string name="trigger_height">触发高度</string>
+    <string name="opacity">透明度</string>
+    <string name="color">颜色</string>
+    <string name="reset_default">重置默认</string>
+    <string name="gesture_actions">动作设置</string>
+    <string name="gesture_swipe_in">向内滑动</string>
+    <string name="gesture_swipe_up">上滑</string>
+    <string name="gesture_swipe_down">下滑</string>
+    <string name="gesture_single_tap">单击</string>
+    <string name="gesture_double_tap">双击</string>
+    <string name="panel_size">面板尺寸</string>
+    <string name="panel_width">面板宽度</string>
+    <string name="panel_height">面板高度</string>
+    <string name="action_toggle">展开 / 收起边栏</string>
+    <string name="action_copy_latest">复制最近一条</string>
+    <string name="action_open_app">打开应用</string>
+    <string name="action_none">无动作</string>
+
+    <!-- 导出 / 导入 -->
+    <string name="export_data">导出数据</string>
+    <string name="export_desc">将剪贴板历史导出为文件，可用于备份或分享到电脑。</string>
+    <string name="export_scope">导出范围：</string>
+    <string name="by_tag">按分组</string>
+    <string name="export_save_hint">文件将保存到 下载/Download 文件夹</string>
+    <string name="open_save_dir">打开保存目录</string>
+    <string name="choose_file_manager">选择文件管理器</string>
+    <string name="import_data">导入数据</string>
+    <string name="import_desc">粘贴文本批量导入，或从 TXT / JSON 文件恢复，自动去重。</string>
+    <string name="import_text">粘贴文本导入</string>
+    <string name="import_txt_file">选择 TXT 文件导入</string>
+    <string name="paste_text_here">在此粘贴要导入的文本</string>
+    <string name="split_mode">拆分方式：</string>
+    <string name="split_by_line">每行一条</string>
+    <string name="split_by_blank">空行分隔</string>
+    <string name="split_by_custom">自定义分隔符</string>
+    <string name="separator_hint">输入分隔符（如 ### 或 |）</string>
+    <string name="will_import_count">将导入 %1$d 条记录</string>
+
+    <!-- 通用 / 页面标题 -->
+    <string name="unfavorite">取消收藏</string>
+    <string name="recycle_title">回收站</string>
+    <string name="clear_all">清空</string>
+    <string name="restore_selected">恢复选中</string>
+    <string name="version_label">版本</string>
+    <string name="developer_label">开发者</string>
+    <string name="github">GitHub</string>
+    <string name="group">分组</string>
+    <string name="title_hint">标题</string>
+    <string name="content_hint">正文...</string>
+    <string name="search">搜索</string>
+    <string name="detail">详情</string>
+
+    <!-- 深色模式 -->
+    <string name="theme_mode">深色模式</string>
+    <string name="theme_follow_system">跟随系统</string>
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+
+    <!-- 分享 -->
+    <string name="share">分享</string>
+    <string name="share_to">分享到</string>
+
+    <!-- 悬浮边栏 / 详情页文案 -->
+    <string name="pin">置顶</string>
+    <string name="copied">已复制</string>
+    <string name="save">保存</string>
+    <string name="saved">已保存</string>
+    <string name="delete">删除</string>
+    <string name="moved_to_trash">已移至回收站</string>
+    <string name="edit_text">编辑文本</string>
+    <string name="select_group">选择分组</string>
+    <string name="no_groups">暂无分组</string>
+    <string name="groups_updated">已更新分组</string>
+    <string name="edge_panel_title">最近剪贴板</string>
+    <string name="edge_no_record">暂无记录</string>
+    <string name="edge_no_match">无匹配记录</string>
+    <string name="edge_running">悬浮边栏运行中</string>
+    <string name="edge_running_desc">点击边栏展开最近剪贴板</string>
+    <string name="search_limit_hint">已达结果上限，请细化关键词</string>
+
+    <!-- 时间显示 -->
+    <string name="time_today">今天 %1$s</string>
+    <string name="time_yesterday">昨天 %1$s</string>
+    <string name="time_md">%1$d月%2$d日 %3$s</string>
+    <string name="time_ymd">%1$d年%2$d月%3$d日 %4$s</string>
+
+    <!-- 通知 -->
+    <string name="notification_channel_name">剪贴板捕获</string>
+    <string name="notification_channel_desc">用于剪贴板后台监听的常驻通知</string>
+    <string name="notification_channel_edge_name">悬浮边栏</string>
+    <string name="notification_title">纸鸢剪贴板捕获中</string>
+    <string name="notification_text">正在捕获剪贴板变化…</string>
+
+    <!-- 通用按钮 / 提示 -->
+    <string name="confirm">确定</string>
+    <string name="tip">提示</string>
+    <string name="confirm_delete">确认删除</string>
+    <string name="confirm_hard_delete">确认彻底删除</string>
+    <string name="continue_edit">继续编辑</string>
+    <string name="restore">恢复</string>
+    <string name="restore_keep_position">恢复并保留原位置</string>
+
+    <!-- 排序 -->
+    <string name="sort_newest">最新优先</string>
+    <string name="sort_oldest">最早优先</string>
+    <string name="sort_length_desc">长→短</string>
+    <string name="sort_length_asc">短→长</string>
+
+    <!-- 首页列表 / 选中 -->
+    <string name="footer_loading">加载中…</string>
+    <string name="footer_all_loaded">已加载全部（%1$d 条）</string>
+    <string name="selected_count">已选 %1$d 项</string>
+    <string name="char_count">%1$d字</string>
+
+    <!-- 批量操作反馈 -->
+    <string name="copied_count">已复制 %1$d 条</string>
+    <string name="favorited_count">已收藏 %1$d 条</string>
+    <string name="unfavorited_count">已取消收藏 %1$d 条</string>
+    <string name="moved_to_trash_count">已移至回收站 %1$d 条</string>
+    <string name="joined_count">已拼接 %1$d 条</string>
+    <string name="merged_count">已合并 %1$d 条记录</string>
+    <string name="merged_exists">合并结果已存在，已更新到最新</string>
+    <string name="restored_count">已恢复 %1$d 条</string>
+    <string name="hard_deleted_count">已彻底删除 %1$d 条</string>
+    <string name="restored">已恢复</string>
+    <string name="restored_keep_position">已恢复（保留原位置）</string>
+    <string name="hard_deleted">已彻底删除</string>
+    <string name="trash_cleared">回收站已清空</string>
+
+    <!-- 删除确认 -->
+    <string name="delete_record_msg">确定要删除这条记录吗？</string>
+    <string name="delete_selected_msg">确定要删除选中的 %1$d 条记录吗？</string>
+    <string name="clear_trash_msg">确定要彻底删除回收站中的所有记录吗？此操作不可恢复。</string>
+    <string name="hard_delete_selected_msg">彻底删除 %1$d 条记录？无法恢复。</string>
+    <string name="hard_delete_confirm_msg">彻底删除后无法恢复，确定继续吗？</string>
+
+    <!-- 分组 -->
+    <string name="rename_group">重命名分组</string>
+    <string name="delete_group">删除分组</string>
+    <string name="delete_group_msg">确定删除分组「%1$s」吗？</string>
+    <string name="group_name_exists">分组名「%1$s」已存在</string>
+    <string name="input_group_name">输入分组名称</string>
+    <string name="no_groups_hint">暂无分组，请先在首页新建</string>
+
+    <!-- 拼接 / 合并 -->
+    <string name="join">拼接</string>
+    <string name="merge">合并</string>
+    <string name="join_space">空格</string>
+    <string name="join_comma">逗号</string>
+    <string name="join_custom">自定义分隔符</string>
+    <string name="merge_newline">换行分隔</string>
+    <string name="merge_space">空格分隔</string>
+    <string name="merge_comma">逗号分隔</string>
+    <string name="input_separator_hint">输入分隔字符</string>
+    <string name="input_separator_title">输入分隔符</string>
+    <string name="title_merged_suffix"> 等 %1$d 条合并</string>
+    <string name="selection_filtered">所选记录已被过滤，请重新选择</string>
+
+    <!-- 详情页 -->
+    <string name="unsaved_new_msg">当前编辑内容尚未保存，确定要新建吗？</string>
+    <string name="confirm_new">确定新建</string>
+    <string name="unsaved_back_msg">当前编辑内容尚未保存，确定要返回吗？</string>
+    <string name="confirm_back">确定返回</string>
+    <string name="no_content">暂无内容</string>
+    <string name="text_too_long">文本过长，无法选词</string>
+    <string name="error_empty_content">内容不能为空</string>
+    <string name="error_save_failed">保存失败</string>
+    <string name="message_content_exists">内容已存在，已更新到最新</string>
+
+    <!-- 设置页 -->
+    <string name="need_notification_permission">需要通知权限才能显示常驻通知</string>
+    <string name="need_overlay_permission">需先授予悬浮窗权限</string>
+    <string name="refreshed">已刷新</string>
+    <string name="cache_cleared">缓存已清理</string>
+    <string name="logs_cleared">日志已清理</string>
+    <string name="status_stopped">已停止</string>
+    <string name="status_last_capture">上次捕获: %1$s</string>
+    <string name="status_waiting">等待首次捕获…</string>
+    <string name="ago_seconds">%1$d秒前</string>
+    <string name="ago_minutes">%1$d分钟前</string>
+    <string name="ago_hours">%1$d小时前</string>
+    <string name="poll_interval_input_hint">请输入整数秒，如 2、10、30</string>
+    <string name="poll_interval_invalid">请输入不小于 1 的整数秒</string>
+    <string name="record_limit_title">记录上限</string>
+    <string name="auto_clean_title">自动清理</string>
+    <string name="shizuku_unavailable">未检测到 Shizuku，请先安装并启动 Shizuku Manager</string>
+    <string name="shizuku_requested">已请求 Shizuku 授权，请在弹窗中允许</string>
+    <string name="shizuku_authorized">Shizuku 已授权</string>
+    <string name="battery_ignored">已忽略电池优化</string>
+    <string name="side_auto">自动</string>
+    <string name="side_left">左侧</string>
+    <string name="side_right">右侧</string>
+    <string name="choose_action">选择动作</string>
+    <string name="count_items">%1$d条</string>
+    <string name="count_days">%1$d天</string>
+    <string name="count_seconds">%1$d秒</string>
+    <string name="record_limit_unlimited">无限制</string>
+
+    <!-- 搜索页 -->
+    <string name="clear_search_history_title">清空搜索历史</string>
+    <string name="clear_search_history_msg">确定要清空所有搜索历史吗？</string>
+    <string name="delete_search_history_title">删除搜索历史</string>
+    <string name="delete_search_history_msg">删除「%1$s」这条历史记录吗？</string>
+
+    <!-- 导出 / 导入 -->
+    <string name="select_group_first">请先选择一个分组</string>
+    <string name="no_records_to_export">没有可导出的记录</string>
+    <string name="export_success">导出成功: %1$s</string>
+    <string name="export_failed">导出失败: %1$s</string>
+    <string name="no_logs">暂无日志</string>
+    <string name="log_export_success">日志导出成功: %1$s</string>
+    <string name="log_export_failed">日志导出失败: %1$s</string>
+    <string name="cannot_read_file">无法读取文件</string>
+    <string name="no_import_records">文件中没有可导入的记录</string>
+    <string name="import_success">导入完成: %1$d 条记录, %2$d 个分组</string>
+    <string name="import_text_success">文本导入完成: 新增 %1$d 条</string>
+    <string name="import_failed">导入失败: %1$s</string>
+    <string name="cannot_create_file">无法创建文件</string>
+    <string name="cannot_write_file">无法写入文件</string>
+
+    <!-- 监控服务 -->
+    <string name="cleaned_toast">已按上限清理 %1$d 条最旧记录</string>
+
+    <!-- 设置页选项数组 -->
+    <string-array name="poll_interval_labels">
+        <item>3秒</item>
+        <item>5秒</item>
+        <item>10秒</item>
+        <item>30秒</item>
+        <item>60秒</item>
+    </string-array>
+    <string-array name="record_limit_labels">
+        <item>100</item>
+        <item>500</item>
+        <item>1000</item>
+        <item>@string/record_limit_unlimited</item>
+    </string-array>
+    <string-array name="clean_days_labels">
+        <item>7天</item>
+        <item>14天</item>
+        <item>30天</item>
+    </string-array>
 </resources>

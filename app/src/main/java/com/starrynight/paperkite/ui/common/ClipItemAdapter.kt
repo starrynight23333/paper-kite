@@ -9,21 +9,26 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import android.animation.ObjectAnimator
-import android.view.animation.DecelerateInterpolator
+import androidx.recyclerview.widget.AsyncDifferConfig
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.starrynight.paperkite.R
 import com.starrynight.paperkite.data.db.entity.ClipRecord
 import com.starrynight.paperkite.data.db.entity.Tag
+import com.starrynight.paperkite.data.db.entity.displayTitle
+import com.starrynight.paperkite.util.Constants
 import com.starrynight.paperkite.util.TextUtils
 import com.starrynight.paperkite.util.TimeUtils
+import java.util.concurrent.Executor
+
+/** 同步执行器：让 diff 计算与列表提交都在调用线程完成，消除 footer 竞态。 */
+private val DIRECT_EXECUTOR = Executor { it.run() }
 
 data class ClipItemData(
     val record: ClipRecord,
     val tags: List<Tag> = emptyList(),
-    val dateLabel: String = "",
     val isSelected: Boolean = false
 )
 
@@ -33,51 +38,82 @@ class ClipItemAdapter(
     private val onItemLongPress: (ClipRecord) -> Unit,
     private var editMode: Boolean = false,
     private val onCheckToggle: ((Long) -> Unit)? = null
-) : ListAdapter<ClipItemData, ClipItemAdapter.ViewHolder>(DiffCallback) {
+) : ListAdapter<ClipItemData, RecyclerView.ViewHolder>(
+    // 主线程同步 diff：footer 是一行「合成项」，其位置 == 数据项数量，
+    // 若用默认异步 diff，submitList 后 footer 的插入/删除会基于旧列表数量计算，产生竞态错位。
+    AsyncDifferConfig.Builder(DiffCallback)
+        .setMainThreadExecutor(DIRECT_EXECUTOR)
+        .setBackgroundThreadExecutor(DIRECT_EXECUTOR)
+        .build()
+) {
+
+    init {
+        // fast scroll 拖动 thumb 需要 stable IDs 才能按 id 精确定位。
+        setHasStableIds(true)
+    }
 
     private var highlightKeyword: String = ""
-    var onItemMoved: ((fromPos: Int, toPos: Int) -> Unit)? = null
-    var onSwipeCopy: ((Long) -> Unit)? = null
-    var onSwipeEdit: ((Long) -> Unit)? = null
-    var onSwipeFavorite: ((Long) -> Unit)? = null
-    var onSwipeDelete: ((Long) -> Unit)? = null
+    private var gridMode = false
+    private val expandedIds = mutableSetOf<Long>()
+    var footerText: String? = null
+        set(value) {
+            if (field == value) return
+            val count = super.getItemCount()
+            // footer 是否可见只取决于 footerText 是否为 null，而非数据条数。
+            // 若把 count > 0 也作为可见条件，删除最后一条时 submitList 把数据清空后
+            // footer 会「悄悄隐藏」却不通知 RecyclerView，总条数从 2 掉到 0 只通知了
+            // 1 次删除，导致 Invalid view holder adapter position 崩溃。
+            val hadFooter = field != null
+            field = value
+            val hasFooter = value != null
+            // 只刷新 footer 那一项，避免整列 notifyDataSetChanged 全量重绑
+            when {
+                hasFooter && hadFooter -> notifyItemChanged(count)
+                hasFooter && !hadFooter -> notifyItemInserted(count)
+                !hasFooter && hadFooter -> notifyItemRemoved(count)
+            }
+        }
 
-    // ── Open-item tracking ────────────────────────────────────────────
-    private var openItemId: Long? = null
-    private var openForeground: View? = null
+    companion object {
+        private const val VIEW_TYPE_ITEM = 0
+        private const val VIEW_TYPE_FOOTER = 1
+        private const val VIEW_TYPE_GRID = 2
+    }
 
     fun setHighlightKeyword(kw: String) { highlightKeyword = kw }
     fun setEditMode(mode: Boolean) {
-        if (mode) closeOpenItem()
+        if (editMode == mode) return
         editMode = mode
+        notifyDataSetChanged()
     }
 
-    fun onItemMove(fromPos: Int, toPos: Int) {
-        val list = currentList.toMutableList()
-        val item = list.removeAt(fromPos)
-        list.add(toPos, item)
-        submitList(list)
-        onItemMoved?.invoke(fromPos, toPos)
-    }
-
-    /** Programmatically close the currently open swipe menu. */
-    fun closeOpenItem() {
-        openForeground?.let { fg ->
-            springTo(fg, 0f)
-            (fg.parent as? SwipeItemLayout)?.isOpen = false
+    fun setGridMode(mode: Boolean) {
+        if (gridMode != mode) {
+            gridMode = mode
+            notifyDataSetChanged()
         }
-        openItemId = null
-        openForeground = null
     }
 
-    class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-        val swipeRoot: SwipeItemLayout = view.findViewById(R.id.swipe_root)
-        val swipeBg: View = view.findViewById(R.id.swipe_bg)
-        val swipeForeground: View = view.findViewById(R.id.swipe_foreground)
-        val swipeCopy: View = view.findViewById(R.id.swipe_copy)
-        val swipeEdit: View = view.findViewById(R.id.swipe_edit)
-        val swipeFav: View = view.findViewById(R.id.swipe_fav)
-        val swipeDelete: View = view.findViewById(R.id.swipe_delete)
+    fun isFooterPosition(position: Int): Boolean =
+        footerText != null && position == super.getItemCount()
+
+    override fun getItemCount(): Int {
+        val count = super.getItemCount()
+        return if (footerText != null) count + 1 else count
+    }
+
+    override fun getItemId(position: Int): Long {
+        // footer 合成项用固定负值 id（真实记录 id 都是正的自增主键，不会冲突）
+        if (isFooterPosition(position)) return Long.MIN_VALUE
+        return getItem(position).record.id
+    }
+
+    override fun getItemViewType(position: Int): Int {
+        if (footerText != null && position == super.getItemCount()) return VIEW_TYPE_FOOTER
+        return if (gridMode) VIEW_TYPE_GRID else VIEW_TYPE_ITEM
+    }
+
+    class ItemViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvTitle: TextView = view.findViewById(R.id.tv_title)
         val tvContent: TextView = view.findViewById(R.id.tv_content)
         val tvTime: TextView = view.findViewById(R.id.tv_time)
@@ -91,177 +127,139 @@ class ClipItemAdapter(
         val selectionOverlay: View = view.findViewById(R.id.selection_overlay)
     }
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.clip_item, parent, false)
-        return ViewHolder(view)
+    class GridViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val tvTitle: TextView = view.findViewById(R.id.tv_title)
+        val tvContent: TextView = view.findViewById(R.id.tv_content)
+        val tvTime: TextView = view.findViewById(R.id.tv_time)
+        val tagsContainer: ViewGroup = view.findViewById(R.id.tags_container)
+        val expandRow: View = view.findViewById(R.id.expand_row)
+        val tvExpand: TextView = view.findViewById(R.id.tv_expand)
+        val tvCharCount: TextView = view.findViewById(R.id.tv_char_count)
+        val checkboxContainer: View = view.findViewById(R.id.checkbox_container)
+        val checkbox: android.widget.CheckBox = view.findViewById(R.id.checkbox)
+        val leftBorder: View = view.findViewById(R.id.left_border)
+        val selectionOverlay: View = view.findViewById(R.id.selection_overlay)
     }
 
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val item = getItem(position)
-        val record = item.record
-        val context = holder.itemView.context
-
-        // ── Reset foreground (for recycled views) ──────────────────────
-        if (openItemId == record.id) {
-            // This item was the open one — keep its state
-        } else {
-            holder.swipeForeground.translationX = 0f
-        }
-
-        // ── SwipeItemLayout handlers ───────────────────────────────────
-        var swipeStartX = 0f
-        var maxSwipeDx = 0f
-
-        holder.swipeRoot.swipeEnabled = !editMode
-        holder.swipeRoot.onSwipeStart = {
-            // Close previously open item
-            if (openItemId != null && openItemId != record.id) {
-                closeOpenItem()
-            }
-            swipeStartX = holder.swipeForeground.translationX
-            if (maxSwipeDx == 0f && holder.swipeBg.width > 0) {
-                maxSwipeDx = -holder.swipeBg.width.toFloat()
-            }
-        }
-        holder.swipeRoot.onSwipeMove = { dx ->
-            if (maxSwipeDx == 0f && holder.swipeBg.width > 0) {
-                maxSwipeDx = -holder.swipeBg.width.toFloat()
-            }
-            if (maxSwipeDx < 0f) {
-                val x = (swipeStartX + dx).coerceIn(maxSwipeDx, 0f)
-                holder.swipeForeground.translationX = x
-            }
-        }
-        holder.swipeRoot.onSwipeEnd = {
-            if (maxSwipeDx == 0f && holder.swipeBg.width > 0) {
-                maxSwipeDx = -holder.swipeBg.width.toFloat()
-            }
-            if (maxSwipeDx < 0f) {
-                val currentX = holder.swipeForeground.translationX
-                val threshold = maxSwipeDx * 0.4f
-                if (currentX <= threshold) {
-                    springTo(holder.swipeForeground, maxSwipeDx)
-                    openItemId = record.id
-                    openForeground = holder.swipeForeground
-                    holder.swipeRoot.isOpen = true
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        return if (viewType == VIEW_TYPE_FOOTER) {
+            val tv = TextView(parent.context).apply {
+                layoutParams = if (gridMode) {
+                    // 瀑布流下 footer 需要占满整行（full span）
+                    StaggeredGridLayoutManager.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { isFullSpan = true }
                 } else {
-                    springTo(holder.swipeForeground, 0f)
-                    openItemId = null
-                    openForeground = null
-                    holder.swipeRoot.isOpen = false
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
                 }
+                gravity = android.view.Gravity.CENTER
+                setPadding(16, 24, 16, 40)
+                textSize = 13f
+                setTextColor(ContextCompat.getColor(parent.context, R.color.text_hint))
             }
+            object : RecyclerView.ViewHolder(tv) {}
+        } else if (viewType == VIEW_TYPE_GRID) {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.clip_item_grid, parent, false)
+            GridViewHolder(view)
+        } else {
+            val view = LayoutInflater.from(parent.context)
+                .inflate(R.layout.clip_item, parent, false)
+            ItemViewHolder(view)
         }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        if (getItemViewType(position) == VIEW_TYPE_FOOTER) {
+            (holder.itemView as? TextView)?.text = footerText
+            return
+        }
+        val item = getItem(position)
+        if (holder is GridViewHolder) {
+            bindGrid(holder, item)
+            return
+        }
+        val itemHolder = holder as ItemViewHolder
+        val record = item.record
+        val context = itemHolder.itemView.context
 
         // ── Content binding ────────────────────────────────────────────
-        val firstLine = record.content.lines().firstOrNull { it.isNotBlank() }?.trim()
-        val rest = record.content.trimStart().removePrefix(firstLine ?: "").trimStart('\n', '\r', ' ')
-        val displayTitle = when {
-            record.title?.isNotBlank() == true -> record.title
-            firstLine != null && rest.isNotEmpty() -> firstLine.take(100)
-            else -> null
-        }
+        val displayTitle = record.displayTitle()
         if (displayTitle.isNullOrBlank()) {
-            holder.tvTitle.visibility = View.GONE
+            itemHolder.tvTitle.visibility = View.GONE
         } else {
-            holder.tvTitle.visibility = View.VISIBLE
-            holder.tvTitle.text = displayTitle
+            itemHolder.tvTitle.visibility = View.VISIBLE
+            itemHolder.tvTitle.text = highlighted(displayTitle!!, highlightKeyword, context)
         }
 
-        val displayContent = if (highlightKeyword.isNotEmpty()) {
-            val highlighted = TextUtils.highlightText(record.content, highlightKeyword)
-            SpannableString(
-                android.text.Html.fromHtml(highlighted, android.text.Html.FROM_HTML_MODE_LEGACY)
-            )
-        } else {
-            SpannableString(record.content)
-        }
-        holder.tvContent.text = displayContent
-        holder.tvContent.maxLines = 2
+        itemHolder.tvContent.text = highlighted(record.content, highlightKeyword, context)
+        itemHolder.tvContent.maxLines = if (record.id in expandedIds) Int.MAX_VALUE else 2
+        itemHolder.tvContent.ellipsize =
+            if (record.id in expandedIds) null else android.text.TextUtils.TruncateAt.END
 
-        holder.tvTime.text = TimeUtils.formatTime(record.createdAt)
-        holder.tvCharCount.text = "${record.content.length}字"
+        itemHolder.tvTime.text = TimeUtils.formatTime(context, record.updatedAt ?: record.createdAt)
+        itemHolder.tvCharCount.text = context.getString(R.string.char_count, record.content.length)
 
         // Tags
-        holder.tagsContainer.removeAllViews()
+        itemHolder.tagsContainer.removeAllViews()
         if (record.isPinned) {
-            holder.tagsContainer.addView(createBadge(context, "置顶", R.color.pin_color))
+            itemHolder.tagsContainer.addView(createBadge(context, context.getString(R.string.pin), R.color.accent))
         }
         if (record.isFavorite) {
-            holder.tagsContainer.addView(createBadge(context, "收藏", R.color.star_color))
+            itemHolder.tagsContainer.addView(createBadge(context, context.getString(R.string.favorite), R.color.star_color))
         }
         for (tag in item.tags) {
-            holder.tagsContainer.addView(createTagBadge(context, tag.name))
+            itemHolder.tagsContainer.addView(createTagBadge(context, tag.name))
         }
 
-        // Expand
-        holder.expandRow.setOnClickListener {
-            if (holder.tvContent.maxLines == 2) {
-                holder.tvContent.maxLines = Int.MAX_VALUE
-                holder.tvExpand.text = "收起"
-            } else {
-                holder.tvContent.maxLines = 2
-                holder.tvExpand.text = "展开"
-            }
+        // Expand / collapse（用 record.id 记录展开态，避免复用/重绑后状态丢失）
+        itemHolder.tvExpand.text = if (record.id in expandedIds) context.getString(R.string.collapse) else context.getString(R.string.expand)
+        fun setExpanded(expanded: Boolean) {
+            if (expanded) expandedIds.add(record.id) else expandedIds.remove(record.id)
+            itemHolder.tvContent.maxLines = if (expanded) Int.MAX_VALUE else 2
+            itemHolder.tvContent.ellipsize =
+                if (expanded) null else android.text.TextUtils.TruncateAt.END
+            itemHolder.tvExpand.text = context.getString(if (expanded) R.string.collapse else R.string.expand)
+            itemHolder.itemView.requestLayout()
         }
+        itemHolder.expandRow.setOnClickListener { setExpanded(record.id !in expandedIds) }
 
-        // Checkbox
+        // ── Checkbox ──────────────────────────────────────────────────
         if (editMode) {
-            holder.checkboxContainer.visibility = View.VISIBLE
-            holder.checkbox.isChecked = item.isSelected
-            holder.checkbox.setOnCheckedChangeListener(null)
-            holder.checkbox.setOnCheckedChangeListener { _, _ ->
-                onCheckToggle?.invoke(record.id)
-            }
-            holder.selectionOverlay.visibility = if (item.isSelected) View.VISIBLE else View.GONE
+            itemHolder.checkboxContainer.visibility = View.VISIBLE
+            itemHolder.checkbox.isChecked = item.isSelected
+            itemHolder.checkboxContainer.setOnClickListener(null)
+            itemHolder.checkboxContainer.isClickable = false
+            itemHolder.selectionOverlay.visibility = if (item.isSelected) View.VISIBLE else View.GONE
         } else {
-            holder.checkboxContainer.visibility = View.GONE
-            holder.selectionOverlay.visibility = View.GONE
-        }
-
-        // ── Swipe button clicks ────────────────────────────────────────
-        holder.swipeCopy.setOnClickListener {
-            if (holder.swipeForeground.translationX < -10f) {
-                onSwipeCopy?.invoke(record.id)
-                closeOpenItem()
-            }
-        }
-        holder.swipeEdit.setOnClickListener {
-            if (holder.swipeForeground.translationX < -10f) {
-                onSwipeEdit?.invoke(record.id)
-                closeOpenItem()
-            }
-        }
-        holder.swipeFav.setOnClickListener {
-            if (holder.swipeForeground.translationX < -10f) {
-                onSwipeFavorite?.invoke(record.id)
-                closeOpenItem()
-            }
-        }
-        holder.swipeDelete.setOnClickListener {
-            if (holder.swipeForeground.translationX < -10f) {
-                onSwipeDelete?.invoke(record.id)
-                closeOpenItem()
-            }
+            itemHolder.checkboxContainer.visibility = View.GONE
+            itemHolder.checkboxContainer.setOnClickListener(null)
+            itemHolder.checkboxContainer.isClickable = false
+            itemHolder.selectionOverlay.visibility = View.GONE
         }
 
         // ── Click / long-press ─────────────────────────────────────────
-        holder.itemView.setOnClickListener(null)
-        holder.itemView.setOnClickListener { v ->
-            if (holder.swipeForeground.translationX < -10f) {
-                // Menu is open — tap to close
-                closeOpenItem()
-                return@setOnClickListener
-            }
+        // 先清掉 tag：上一次绑定遗留的「单击判定」延迟 Runnable 依赖 v.tag==now，
+        // 复用后不清会误触发跳转（还带着旧 record 闭包）。双击只发生在同一 item
+        // 连续两次点击之间，中间不会 rebind，因此清 tag 不影响双击检测。
+        itemHolder.itemView.tag = null
+        itemHolder.itemView.setOnClickListener(null)
+        itemHolder.itemView.setOnClickListener { v ->
             if (editMode) {
                 onCheckToggle?.invoke(record.id)
-            } else if (onItemDoubleTap != null) {
+                return@setOnClickListener
+            }
+            // Double-tap detection
+            if (onItemDoubleTap != null) {
                 val lastTap = (v.tag as? Long) ?: 0L
                 val now = System.currentTimeMillis()
-                if (now - lastTap < 350) {
-                    onItemDoubleTap.invoke(record)
+                if (now - lastTap < Constants.DOUBLE_TAP_MS) {
                     v.tag = 0L
+                    onItemDoubleTap.invoke(record)
                 } else {
                     v.tag = now
                     Handler(Looper.getMainLooper()).postDelayed({
@@ -269,63 +267,140 @@ class ClipItemAdapter(
                             v.tag = 0L
                             onItemTap(record)
                         }
-                    }, 360)
+                    }, Constants.DOUBLE_TAP_MS)
                 }
             } else {
                 onItemTap(record)
             }
         }
 
-        holder.itemView.setOnLongClickListener {
+        itemHolder.itemView.setOnLongClickListener {
             if (!editMode) {
                 onItemLongPress(record)
             }
             true
         }
 
-        // Left border
-        val hasBorder = record.isPinned || record.isFavorite
+        // Left border — pinned takes priority, then favorite
         val borderColorRes = when {
-            record.isPinned && record.isFavorite -> R.color.accent
-            record.isPinned -> R.color.pin_color
+            record.isPinned -> R.color.accent
             record.isFavorite -> R.color.star_color
-            else -> android.R.color.transparent
+            else -> null
         }
-        if (hasBorder) {
+        if (borderColorRes != null) {
+            itemHolder.leftBorder.visibility = View.VISIBLE
+            itemHolder.leftBorder.setBackgroundColor(ContextCompat.getColor(context, borderColorRes))
+        } else {
+            itemHolder.leftBorder.visibility = View.GONE
+        }
+
+        // Note: itemView.tag is used for double-tap detection — do NOT clear it here
+    }
+
+    private fun bindGrid(holder: GridViewHolder, item: ClipItemData) {
+        val record = item.record
+        val context = holder.itemView.context
+
+        val displayTitle = record.displayTitle()
+        if (displayTitle.isNullOrBlank()) {
+            holder.tvTitle.visibility = View.GONE
+        } else {
+            holder.tvTitle.visibility = View.VISIBLE
+            holder.tvTitle.text = highlighted(displayTitle!!, highlightKeyword, context)
+        }
+
+        holder.tvContent.text = highlighted(record.content, highlightKeyword, context)
+
+        holder.tvTime.text = TimeUtils.formatTime(context, record.updatedAt ?: record.createdAt)
+        holder.tvCharCount.text = context.getString(R.string.char_count, record.content.length)
+
+        holder.tagsContainer.removeAllViews()
+        if (record.isPinned) {
+            holder.tagsContainer.addView(createBadge(context, context.getString(R.string.pin), R.color.accent))
+        }
+        if (record.isFavorite) {
+            holder.tagsContainer.addView(createBadge(context, context.getString(R.string.favorite), R.color.star_color))
+        }
+        for (tag in item.tags) {
+            holder.tagsContainer.addView(createTagBadge(context, tag.name))
+        }
+
+        // 展开 / 收起（用 record.id 记录展开态，收回后立即还原原始 4 行截断）
+        holder.tvContent.maxLines = if (record.id in expandedIds) Int.MAX_VALUE else 4
+        holder.tvContent.ellipsize =
+            if (record.id in expandedIds) null else android.text.TextUtils.TruncateAt.END
+        holder.tvExpand.text = if (record.id in expandedIds) context.getString(R.string.collapse) else context.getString(R.string.expand)
+        fun setExpanded(expanded: Boolean) {
+            if (expanded) expandedIds.add(record.id) else expandedIds.remove(record.id)
+            holder.tvContent.maxLines = if (expanded) Int.MAX_VALUE else 4
+            holder.tvContent.ellipsize =
+                if (expanded) null else android.text.TextUtils.TruncateAt.END
+            holder.tvExpand.text = context.getString(if (expanded) R.string.collapse else R.string.expand)
+            notifyItemChanged(holder.adapterPosition)
+        }
+        holder.expandRow.setOnClickListener { setExpanded(record.id !in expandedIds) }
+
+        if (editMode) {
+            holder.checkboxContainer.visibility = View.VISIBLE
+            holder.checkbox.isChecked = item.isSelected
+            holder.checkboxContainer.setOnClickListener(null)
+            holder.checkboxContainer.isClickable = false
+            holder.selectionOverlay.visibility = if (item.isSelected) View.VISIBLE else View.GONE
+        } else {
+            holder.checkboxContainer.visibility = View.GONE
+            holder.checkboxContainer.setOnClickListener(null)
+            holder.checkboxContainer.isClickable = false
+            holder.selectionOverlay.visibility = View.GONE
+        }
+
+        holder.itemView.tag = null  // 复用前清 tag，避免延迟单击误触发
+        holder.itemView.setOnClickListener { v ->
+            if (editMode) {
+                onCheckToggle?.invoke(record.id)
+                return@setOnClickListener
+            }
+            if (onItemDoubleTap != null) {
+                val lastTap = (v.tag as? Long) ?: 0L
+                val now = System.currentTimeMillis()
+                if (now - lastTap < Constants.DOUBLE_TAP_MS) {
+                    v.tag = 0L
+                    onItemDoubleTap.invoke(record)
+                } else {
+                    v.tag = now
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        if ((v.tag as? Long ?: 0L) == now) {
+                            v.tag = 0L
+                            onItemTap(record)
+                        }
+                    }, Constants.DOUBLE_TAP_MS)
+                }
+            } else {
+                onItemTap(record)
+            }
+        }
+        holder.itemView.setOnLongClickListener {
+            if (!editMode) onItemLongPress(record)
+            true
+        }
+
+        if (record.isPinned) {
             holder.leftBorder.visibility = View.VISIBLE
-            holder.leftBorder.setBackgroundColor(ContextCompat.getColor(context, borderColorRes))
+            holder.leftBorder.setBackgroundColor(ContextCompat.getColor(context, R.color.accent))
+        } else if (record.isFavorite) {
+            holder.leftBorder.visibility = View.VISIBLE
+            holder.leftBorder.setBackgroundColor(ContextCompat.getColor(context, R.color.star_color))
         } else {
             holder.leftBorder.visibility = View.GONE
         }
-        val card = (holder.swipeForeground as? ViewGroup)?.getChildAt(0) as? com.google.android.material.card.MaterialCardView
-        card?.strokeWidth = 0
-
-        // Store SwipeCallback reference on itemView (used by buttons to close)
-        holder.itemView.tag = null
-    }
-
-    override fun onViewRecycled(holder: ViewHolder) {
-        super.onViewRecycled(holder)
-        if (openForeground === holder.swipeForeground) {
-            openItemId = null
-            openForeground = null
-        }
-        holder.swipeForeground.translationX = 0f
-        holder.swipeRoot.isOpen = false
-        // Clear callbacks to prevent leaks
-        holder.swipeRoot.onSwipeStart = null
-        holder.swipeRoot.onSwipeMove = null
-        holder.swipeRoot.onSwipeEnd = null
     }
 
     // ── Helpers ──────────────────────────────────────────────────────
 
-    private fun springTo(view: View, target: Float) {
-        view.animate()
-            .translationX(target)
-            .setDuration(200)
-            .setInterpolator(DecelerateInterpolator())
-            .start()
+    /** 关键字高亮：accent 色 + 首行标题同样参与高亮。keyword 为空时原样返回。 */
+    private fun highlighted(text: String, keyword: String, context: Context): CharSequence {
+        if (keyword.isEmpty()) return SpannableString(text)
+        val color = ContextCompat.getColor(context, R.color.accent)
+        return TextUtils.highlight(text, keyword, color)
     }
 
     private fun createBadge(context: Context, text: String, bgColorRes: Int): TextView {

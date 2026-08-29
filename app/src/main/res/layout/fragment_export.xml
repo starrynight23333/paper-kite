@@ -16,7 +16,7 @@
             android:layout_height="wrap_content"
             android:textSize="13sp"
             android:textColor="@color/text_secondary"
-            android:text="导出数据"
+            android:text="@string/export_data"
             android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="16dp" android:paddingBottom="8dp"
             android:layout_marginTop="16dp" />
 
@@ -40,7 +40,7 @@
                     android:layout_height="wrap_content"
                     android:textSize="14sp"
                     android:textColor="@color/text_secondary"
-                    android:text="将剪切板历史导出为文件，可用于备份或分享到电脑。"
+                    android:text="@string/export_desc"
                     android:lineSpacingExtra="4dp"
                     android:layout_marginBottom="16dp" />
 
@@ -56,7 +56,7 @@
                         android:layout_height="wrap_content"
                         android:textSize="14sp"
                         android:textColor="@color/text_primary"
-                        android:text="导出范围："
+                        android:text="@string/export_scope"
                         android:layout_marginBottom="8dp" />
 
                     <com.google.android.material.chip.ChipGroup
@@ -71,7 +71,7 @@
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="全部"
+                            android:text="@string/all"
                             android:checked="true" />
 
                         <com.google.android.material.chip.Chip
@@ -79,14 +79,14 @@
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="收藏" />
+                            android:text="@string/favorite" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chip_tag"
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="按标签" />
+                            android:text="@string/by_tag" />
                     </com.google.android.material.chip.ChipGroup>
 
                     <!-- Tag selector (visible when tag scope is selected) -->
@@ -100,44 +100,13 @@
                         xmlns:app="http://schemas.android.com/apk/res-auto" />
                 </LinearLayout>
 
-                <!-- Separator + Log export -->
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="0.5dp"
-                    android:background="@color/divider_color"
-                    android:layout_marginVertical="12dp" />
-
-                <LinearLayout
-                    android:id="@+id/btn_export_logs"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:gravity="center"
-                    android:orientation="horizontal"
-                    android:background="@drawable/bg_chip"
-                    android:clickable="true"
-                    android:focusable="true">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="📋 "
-                        android:textSize="16sp" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="15sp"
-                        android:textColor="@color/text_primary"
-                        android:text="导出诊断日志" />
-                </LinearLayout>
-
                 <!-- File location hint -->
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:textSize="12sp"
                     android:textColor="@color/text_hint"
-                    android:text="文件将保存到 下载/Download 文件夹"
+                    android:text="@string/export_save_hint"
                     android:layout_marginBottom="12dp" />
 
                 <!-- Export buttons -->
@@ -175,6 +144,19 @@
                         android:clickable="true"
                         android:focusable="true" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btn_open_dir"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:background="@color/bg_primary"
+                    android:textSize="15sp"
+                    android:textColor="@color/accent"
+                    android:text="@string/open_save_dir"
+                    android:layout_marginTop="12dp"
+                    android:clickable="true"
+                    android:focusable="true" />
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
@@ -184,7 +166,7 @@
             android:layout_height="wrap_content"
             android:textSize="13sp"
             android:textColor="@color/text_secondary"
-            android:text="导入数据"
+            android:text="@string/import_data"
             android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="16dp" android:paddingBottom="8dp"
             android:layout_marginTop="16dp" />
 
@@ -208,12 +190,12 @@
                     android:layout_height="wrap_content"
                     android:textSize="14sp"
                     android:textColor="@color/text_secondary"
-                    android:text="从之前导出的 JSON 备份文件恢复数据，自动去重。"
+                    android:text="@string/import_desc"
                     android:lineSpacingExtra="4dp"
                     android:layout_marginBottom="16dp" />
 
                 <TextView
-                    android:id="@+id/btn_import"
+                    android:id="@+id/btn_import_text"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:gravity="center"
@@ -221,7 +203,33 @@
                     android:textSize="15sp"
                     android:textColor="@color/white"
                     android:textStyle="bold"
+                    android:text="@string/import_text"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <TextView
+                    android:id="@+id/btn_import_txt"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:background="@color/bg_primary"
+                    android:textSize="15sp"
+                    android:textColor="@color/accent"
+                    android:text="@string/import_txt_file"
+                    android:layout_marginTop="12dp"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <TextView
+                    android:id="@+id/btn_import"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center"
+                    android:background="@color/bg_primary"
+                    android:textSize="15sp"
+                    android:textColor="@color/accent"
                     android:text="@string/import_json"
+                    android:layout_marginTop="12dp"
                     android:clickable="true"
                     android:focusable="true" />
             </LinearLayout>

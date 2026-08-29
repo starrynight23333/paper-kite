@@ -36,6 +36,13 @@ class RecycleBinViewModel : ViewModel() {
         }
     }
 
+    fun restoreKeepPosition(id: Long) {
+        viewModelScope.launch {
+            clipRepo.restoreRecordKeepPosition(id)
+            load()
+        }
+    }
+
     fun batchRestore(ids: List<Long>) {
         viewModelScope.launch {
             clipRepo.batchRestore(ids)

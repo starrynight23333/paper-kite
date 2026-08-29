@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -13,17 +15,37 @@ android {
         minSdk = 24
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        create("release") {
+            val props = Properties().apply {
+                val f = rootProject.file("keystore.properties")
+                if (f.exists()) f.inputStream().use { load(it) }
+            }
+            storeFile = rootProject.file("release.keystore")
+            storePassword = props.getProperty("storePassword")
+            keyAlias = props.getProperty("keyAlias", "paperkite")
+            keyPassword = props.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
+            // 关闭 R8 优化/裁剪：Shizuku UserService 依赖系统类反射与 AIDL，
+            // 开启 minify 可能误裁剪导致授权失败，暂保持关闭。
             optimization {
                 enable = false
             }
         }
+    }
+    buildFeatures {
+        aidl = true
+        buildConfig = true
     }
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
@@ -40,6 +62,7 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
+    implementation(libs.androidx.recyclerview)
 
     // Navigation
     implementation(libs.navigation.fragment.ktx)
@@ -61,8 +84,9 @@ dependencies {
     // FlexboxLayout
     implementation(libs.flexbox)
 
-    // Spring Animation
-    implementation(libs.dynamicanimation)
+    // Shizuku
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)

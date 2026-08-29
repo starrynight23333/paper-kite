@@ -1,16 +1,25 @@
 package com.starrynight.paperkite.util
 
+import android.content.Context
+import com.starrynight.paperkite.R
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 object TimeUtils {
 
-    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-    private val dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+    private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm").withLocale(Locale.US)
 
-    fun formatTime(isoStr: String?): String {
+    // 固定 3 位毫秒 + UTC：保证字符串字典序 == 时间序。
+    // Instant.toString() 会省略小数秒尾零（如 .000 vs .500），字典序会颠倒，故统一格式。
+    // Locale.US 固定 ASCII 数字，避免阿拉伯/波斯语区域用非 ASCII 数字导致 Instant.parse 失败。
+    private val timestampFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
+        .withZone(ZoneOffset.UTC)
+        .withLocale(Locale.US)
+
+    fun formatTime(context: Context, isoStr: String?): String {
         if (isoStr.isNullOrEmpty()) return ""
         val instant = try {
             Instant.parse(isoStr)
@@ -24,55 +33,19 @@ object TimeUtils {
 
         val time = d.format(timeFormatter)
         return when {
-            target == today -> "今天 $time"
-            target == today.minusDays(1) -> "昨天 $time"
-            d.year == now.year -> "${d.monthValue}月${d.dayOfMonth}日 $time"
-            else -> "${d.year}年${d.monthValue}月${d.dayOfMonth}日"
+            target == today -> context.getString(R.string.time_today, time)
+            target == today.minusDays(1) -> context.getString(R.string.time_yesterday, time)
+            d.year == now.year -> context.getString(R.string.time_md, d.monthValue, d.dayOfMonth, time)
+            else -> context.getString(R.string.time_ymd, d.year, d.monthValue, d.dayOfMonth, time)
         }
     }
 
-    fun formatDate(isoStr: String?): String {
-        if (isoStr.isNullOrEmpty()) return ""
-        return try {
-            val instant = Instant.parse(isoStr)
-            val d = instant.atZone(ZoneId.systemDefault())
-            d.format(dateFormatter)
-        } catch (_: Exception) {
-            ""
-        }
-    }
+    fun nowIso(): String = timestampFormatter.format(Instant.now())
 
-    fun getDateLabel(isoStr: String?): String {
-        if (isoStr.isNullOrEmpty()) return "更早"
-        return try {
-            val instant = Instant.parse(isoStr)
-            val target = instant.atZone(ZoneId.systemDefault()).toLocalDate()
-            val today = LocalDate.now(ZoneId.systemDefault())
-            when (target) {
-                today -> "今天"
-                today.minusDays(1) -> "昨天"
-                else -> "更早"
-            }
-        } catch (_: Exception) {
-            "更早"
-        }
-    }
+    /** 距今 [days] 天前的时间戳（回收站清理 deadline），与 [nowIso] 同格式保证可比。 */
+    fun isoBefore(days: Int): String =
+        timestampFormatter.format(Instant.now().minusSeconds(days * 86400L))
 
-    fun groupByDate(records: List<Pair<String, Any>>): List<GroupedRecords> {
-        val groups = LinkedHashMap<String, MutableList<Any>>()
-        for ((dateKey, record) in records) {
-            val label = getDateLabel(dateKey)
-            groups.getOrPut(label) { mutableListOf() }.add(record)
-        }
-        return listOf("今天", "昨天", "更早")
-            .filter { it in groups }
-            .map { GroupedRecords(it, groups[it]!!) }
-    }
-
-    fun nowIso(): String = Instant.now().toString()
+    /** 将任意 Instant 规整为固定格式（导入时把外部时间戳统一化，保证字典序）。 */
+    fun formatTimestamp(instant: Instant): String = timestampFormatter.format(instant)
 }
-
-data class GroupedRecords(
-    val label: String,
-    val items: List<Any>
-)

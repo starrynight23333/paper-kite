@@ -24,7 +24,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:gravity="center"
-            android:text="↩"
+            android:text="@string/icon_undo"
             android:textSize="22sp"
             android:textColor="@color/text_secondary"
             android:background="?attr/selectableItemBackgroundBorderless" />
@@ -34,7 +34,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:gravity="center"
-            android:text="↪"
+            android:text="@string/icon_redo"
             android:textSize="22sp"
             android:textColor="@color/text_secondary"
             android:background="?attr/selectableItemBackgroundBorderless" />
@@ -49,7 +49,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:gravity="center"
-            android:text="+"
+            android:text="@string/icon_add"
             android:textSize="24sp"
             android:textColor="@color/accent"
             android:background="?attr/selectableItemBackgroundBorderless" />
@@ -59,7 +59,7 @@
             android:layout_width="44dp"
             android:layout_height="44dp"
             android:gravity="center"
-            android:text="✓"
+            android:text="@string/icon_check"
             android:textSize="22sp"
             android:textColor="@color/accent"
             android:textStyle="bold"
@@ -105,7 +105,8 @@
                 android:layout_height="wrap_content"
                 android:textSize="17sp"
                 android:textColor="@color/text_primary"
-                android:lineSpacingExtra="8dp" />
+                android:lineSpacingExtra="8dp"
+                android:textIsSelectable="true" />
 
             <!-- Divider above tags -->
             <View
@@ -139,7 +140,7 @@
             android:textSize="20sp"
             android:textColor="@color/text_primary"
             android:textStyle="bold"
-            android:hint="标题"
+            android:hint="@string/title_hint"
             android:background="@null"
             android:paddingStart="16dp"
             android:paddingEnd="16dp"
@@ -159,7 +160,7 @@
             android:layout_weight="1"
             android:textSize="17sp"
             android:textColor="@color/text_primary"
-            android:hint="正文..."
+            android:hint="@string/content_hint"
             android:gravity="top"
             android:background="@null"
             android:padding="16dp"
@@ -199,7 +200,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="复制"
+                android:text="@string/copy"
                 android:textSize="12sp"
                 android:textColor="@color/text_secondary" />
         </LinearLayout>
@@ -225,7 +226,59 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="标签"
+                android:text="@string/group"
+                android:textSize="12sp"
+                android:textColor="@color/text_secondary" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_word_pick"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="@drawable/bg_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_marginEnd="12dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_word_pick"
+                android:alpha="0.7" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/word_pick"
+                android:textSize="12sp"
+                android:textColor="@color/text_secondary" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btn_share"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:background="@drawable/bg_chip"
+            android:clickable="true"
+            android:focusable="true"
+            android:layout_marginEnd="12dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_share"
+                android:alpha="0.7" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/share"
                 android:textSize="12sp"
                 android:textColor="@color/text_secondary" />
         </LinearLayout>
@@ -250,7 +303,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="编辑"
+                android:text="@string/edit"
                 android:textSize="12sp"
                 android:textColor="@color/white" />
         </LinearLayout>

@@ -20,10 +20,10 @@ object NotificationHelper {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 Constants.NOTIFICATION_CHANNEL_ID,
-                Constants.NOTIFICATION_CHANNEL_NAME,
+                context.getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "用于剪切板后台监听的常驻通知"
+                description = context.getString(R.string.notification_channel_desc)
                 setShowBadge(false)
             }
             val manager = context.getSystemService(NotificationManager::class.java)
@@ -31,33 +31,25 @@ object NotificationHelper {
         }
     }
 
-    fun buildMonitorNotification(
-        context: Context,
-        lastContent: String? = null
-    ): android.app.Notification {
-        val tapIntent = Intent(context, MainActivity::class.java).let {
-            PendingIntent.getActivity(
-                context, 0, it,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-        }
+    fun buildMonitorNotification(context: Context): android.app.Notification {
+        val tapIntent = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .let {
+                PendingIntent.getActivity(
+                    context, 0, it,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            }
 
         val builder = NotificationCompat.Builder(context, Constants.NOTIFICATION_CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("纸鸢剪切板捕获中")
-            .setContentText(if (lastContent.isNullOrBlank()) "正在捕获剪切板变化..." else "最新: ${lastContent.take(30)}")
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.notification_title))
+            .setContentText(context.getString(R.string.notification_text))
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setContentIntent(tapIntent)
 
         return builder.build()
-    }
-
-    fun updateNotification(context: Context, lastContent: String?) {
-        if (!hasPermission(context)) return
-        val manager = context.getSystemService(NotificationManager::class.java)
-        val notification = buildMonitorNotification(context, lastContent)
-        manager?.notify(Constants.NOTIFICATION_ID, notification)
     }
 
     fun cancel(context: Context) {

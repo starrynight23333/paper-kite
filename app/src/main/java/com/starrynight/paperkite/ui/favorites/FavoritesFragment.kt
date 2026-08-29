@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -18,10 +19,12 @@ import com.starrynight.paperkite.R
 import com.starrynight.paperkite.data.db.entity.ClipRecord
 import com.starrynight.paperkite.ui.common.ClipItemAdapter
 import com.starrynight.paperkite.ui.common.ClipItemData
+import com.starrynight.paperkite.ui.common.FastScrollBar
+import com.starrynight.paperkite.util.ClipboardUtils
 import kotlinx.coroutines.launch
 
 class FavoritesFragment : Fragment() {
-    private val viewModel = FavoritesViewModel()
+    private val viewModel: FavoritesViewModel by viewModels()
     private lateinit var adapter: ClipItemAdapter
     private var editMode = false
     private val selectedIds = mutableSetOf<Long>()
@@ -49,6 +52,7 @@ class FavoritesFragment : Fragment() {
             onCheckToggle = { id -> toggleSelection(view, id) }
         )
         rv.adapter = adapter
+        view.findViewById<FastScrollBar>(R.id.fast_scroll_bar).attachTo(rv)
 
         view.findViewById<View>(R.id.btn_edit_mode).setOnClickListener {
             toggleEditMode(view)
@@ -58,19 +62,19 @@ class FavoritesFragment : Fragment() {
         view.findViewById<View>(R.id.btn_unfav_batch).setOnClickListener {
             if (selectedIds.isNotEmpty()) {
                 viewModel.batchUnfavorite(selectedIds.toList())
-                Toast.makeText(requireContext(), "已取消收藏 ${selectedIds.size} 条", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), getString(R.string.unfavorited_count, selectedIds.size), Toast.LENGTH_SHORT).show()
                 toggleEditMode(view)
             }
         }
         view.findViewById<View>(R.id.btn_delete_batch).setOnClickListener {
             if (selectedIds.isNotEmpty()) {
                 viewModel.batchSoftDelete(selectedIds.toList())
-                Toast.makeText(requireContext(), "已移至回收站 ${selectedIds.size} 条", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), getString(R.string.moved_to_trash_count, selectedIds.size), Toast.LENGTH_SHORT).show()
                 toggleEditMode(view)
             }
         }
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.uiState.collect { state ->
                 val items = state.records.map { r ->
                     ClipItemData(
@@ -87,14 +91,13 @@ class FavoritesFragment : Fragment() {
 
     private fun copyRecord(record: ClipRecord) {
         if (editMode) return
-        val clipboard = requireContext().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("clipboard", record.content))
-        Toast.makeText(requireContext(), "已复制", Toast.LENGTH_SHORT).show()
+        ClipboardUtils.copyFromHistory(requireContext(), record.content, "clipboard")
+        Toast.makeText(requireContext(), getString(R.string.copied), Toast.LENGTH_SHORT).show()
     }
 
     private fun showItemMenu(record: ClipRecord) {
         if (editMode) return
-        val items = arrayOf("复制", "取消收藏", "编辑", "删除")
+        val items = arrayOf(getString(R.string.copy), getString(R.string.unfavorite), getString(R.string.edit), getString(R.string.delete))
         MaterialAlertDialogBuilder(requireContext())
             .setItems(items) { _, which ->
                 lifecycleScope.launch {
@@ -102,7 +105,7 @@ class FavoritesFragment : Fragment() {
                         0 -> copyRecord(record)
                         1 -> {
                             viewModel.unfavorite(record.id)
-                            Toast.makeText(requireContext(), "已取消收藏", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), getString(R.string.unfavorited), Toast.LENGTH_SHORT).show()
                         }
                         2 -> {
                             val bundle = Bundle()
@@ -112,7 +115,7 @@ class FavoritesFragment : Fragment() {
                         }
                         3 -> {
                             viewModel.softDelete(record.id)
-                            Toast.makeText(requireContext(), "已移至回收站", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), getString(R.string.moved_to_trash), Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -123,7 +126,7 @@ class FavoritesFragment : Fragment() {
     private fun toggleEditMode(view: View) {
         editMode = !editMode
         selectedIds.clear()
-        view.findViewById<TextView>(R.id.btn_edit_mode).text = if (editMode) "完成" else "编辑"
+        view.findViewById<TextView>(R.id.btn_edit_mode).text = if (editMode) getString(R.string.done) else getString(R.string.edit)
         adapter.setEditMode(editMode)
         view.findViewById<View>(R.id.batch_actions).visibility =
             if (editMode) View.VISIBLE else View.GONE

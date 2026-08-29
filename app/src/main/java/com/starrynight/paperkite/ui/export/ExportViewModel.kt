@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.starrynight.paperkite.PaperKiteApp
+import com.starrynight.paperkite.R
 import com.starrynight.paperkite.data.db.entity.ClipRecord
 import com.starrynight.paperkite.data.db.entity.Tag
 import com.starrynight.paperkite.util.AppLogger
@@ -41,50 +42,52 @@ class ExportViewModel : ViewModel() {
         }
     }
 
-    fun exportTxt(context: Context, tagId: Long? = null) {
+    fun exportTxt(context: Context, tagId: Long? = null, favoritesOnly: Boolean = false) {
         _uiState.value = _uiState.value.copy(exporting = true)
         viewModelScope.launch {
             try {
-                val (records, tagLabel) = loadByTag(tagId)
+                val (records, tagLabel) = loadByScope(tagId, favoritesOnly)
                 if (records.isEmpty()) {
-                    _uiState.value = _uiState.value.copy(exporting = false, message = "没有可导出的记录")
+                    _uiState.value = _uiState.value.copy(exporting = false, message = PaperKiteApp.instance.getString(R.string.no_records_to_export))
                     return@launch
                 }
-                val txt = ExportUtils.toTxt(records, tagLabel)
+                val txt = withContext(Dispatchers.IO) { ExportUtils.toTxt(records, tagLabel) }
                 val filename = buildFilename(tagLabel, "txt")
                 writeToFile(context, filename, txt, "text/plain")
                 AppLogger.i("Export", "TXT导出成功 | $filename | ${records.size}条")
-                _uiState.value = _uiState.value.copy(exporting = false, message = "导出成功: $filename")
+                _uiState.value = _uiState.value.copy(exporting = false, message = PaperKiteApp.instance.getString(R.string.export_success, filename))
             } catch (e: Exception) {
                 AppLogger.e("Export", "TXT导出失败", e)
-                _uiState.value = _uiState.value.copy(exporting = false, message = "导出失败: ${e.message}")
+                _uiState.value = _uiState.value.copy(exporting = false, message = PaperKiteApp.instance.getString(R.string.export_failed, e.message))
             }
         }
     }
 
-    fun exportJson(context: Context, tagId: Long? = null) {
+    fun exportJson(context: Context, tagId: Long? = null, favoritesOnly: Boolean = false) {
         _uiState.value = _uiState.value.copy(exporting = true)
         viewModelScope.launch {
             try {
-                val (records, tagLabel) = loadByTag(tagId)
+                val (records, tagLabel) = loadByScope(tagId, favoritesOnly)
                 if (records.isEmpty()) {
-                    _uiState.value = _uiState.value.copy(exporting = false, message = "没有可导出的记录")
+                    _uiState.value = _uiState.value.copy(exporting = false, message = PaperKiteApp.instance.getString(R.string.no_records_to_export))
                     return@launch
                 }
                 val ids = records.map { it.id }
                 val tagMap = tagRepo.batchGetRecordTags(ids)
-                val allTags = _uiState.value.allTags
                 val recordTags = ids.flatMap { rid ->
                     tagMap[rid]?.map { t -> com.starrynight.paperkite.data.db.entity.RecordTag(rid, t.id) } ?: emptyList()
                 }
-                val json = ExportUtils.toJson(records, allTags, recordTags, tagLabel)
+                // 只导出这些记录实际引用的分组，避免无关分组泄漏进文件、重新导入时重建空分组
+                val usedTagIds = recordTags.map { it.tagId }.toSet()
+                val usedTags = _uiState.value.allTags.filter { it.id in usedTagIds }
+                val json = withContext(Dispatchers.IO) { ExportUtils.toJson(records, usedTags, recordTags, tagLabel) }
                 val filename = buildFilename(tagLabel, "json")
                 writeToFile(context, filename, json, "application/json")
                 AppLogger.i("Export", "JSON导出成功 | $filename | ${records.size}条")
-                _uiState.value = _uiState.value.copy(exporting = false, message = "导出成功: $filename")
+                _uiState.value = _uiState.value.copy(exporting = false, message = PaperKiteApp.instance.getString(R.string.export_success, filename))
             } catch (e: Exception) {
                 AppLogger.e("Export", "JSON导出失败", e)
-                _uiState.value = _uiState.value.copy(exporting = false, message = "导出失败: ${e.message}")
+                _uiState.value = _uiState.value.copy(exporting = false, message = PaperKiteApp.instance.getString(R.string.export_failed, e.message))
             }
         }
     }
@@ -94,16 +97,16 @@ class ExportViewModel : ViewModel() {
             try {
                 val logs = withContext(Dispatchers.IO) { AppLogger.getMergedLogs() }
                 if (logs.isBlank()) {
-                    _uiState.value = _uiState.value.copy(message = "暂无日志")
+                    _uiState.value = _uiState.value.copy(message = PaperKiteApp.instance.getString(R.string.no_logs))
                     return@launch
                 }
                 val stamp = dateStamp()
                 val filename = "纸鸢日志_$stamp.txt"
                 writeToFile(context, filename, logs, "text/plain")
                 AppLogger.i("Export", "日志导出成功 | $filename")
-                _uiState.value = _uiState.value.copy(message = "日志导出成功: $filename")
+                _uiState.value = _uiState.value.copy(message = PaperKiteApp.instance.getString(R.string.log_export_success, filename))
             } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(message = "日志导出失败: ${e.message}")
+                _uiState.value = _uiState.value.copy(message = PaperKiteApp.instance.getString(R.string.log_export_failed, e.message))
             }
         }
     }
@@ -112,32 +115,64 @@ class ExportViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 val json = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
-                        ?: throw Exception("无法读取文件")
+                    val stream = context.contentResolver.openInputStream(uri)
+                        ?: throw Exception(PaperKiteApp.instance.getString(R.string.cannot_read_file))
+                    stream.bufferedReader().use { it.readText() }
                 }
                 val result = ExportUtils.parseJsonImport(json)
                 if (result.records.isEmpty()) {
-                    _uiState.value = _uiState.value.copy(message = "文件中没有可导入的记录")
+                    _uiState.value = _uiState.value.copy(message = PaperKiteApp.instance.getString(R.string.no_import_records))
                     return@launch
                 }
-                val imported = clipRepo.importBatch(result.records)
+                val idMap = clipRepo.importBatch(result.records)
+
+                // 旧分组 id → 新分组 id 映射
+                val tagIdMap = mutableMapOf<Long, Long>()
                 var tagImported = 0
                 for (t in result.tags) {
-                    if (tagRepo.findByName(t.name) == null) {
-                        tagRepo.createTag(t.name)
-                        tagImported++
-                    }
+                    val existedBefore = tagRepo.findByName(t.name) != null
+                    val newId = tagRepo.createTag(t.name)
+                    if (!existedBefore && newId > 0) tagImported++
+                    if (newId > 0) tagIdMap[t.id] = newId
                 }
+
+                // 用映射后的 id 重建记录-标签关联
+                var tagLinkCount = 0
                 for (rt in result.recordTags) {
-                    tagRepo.addTagToRecord(rt.recordId, rt.tagId)
+                    val newRecordId = idMap[rt.recordId] ?: continue
+                    val newTagId = tagIdMap[rt.tagId] ?: continue
+                    tagRepo.addTagToRecord(newRecordId, newTagId)
+                    tagLinkCount++
                 }
-                AppLogger.i("Export", "JSON导入完成 | 记录${imported}条 | 标签${tagImported}个")
+                // 导入也要受记录数上限约束
+                clipRepo.enforceLimit(PaperKiteApp.instance.preferences.recordLimit)
+                AppLogger.i("Export", "JSON导入完成 | 记录${idMap.size}条 | 分组${tagImported}个 | 标签关联${tagLinkCount}条")
                 _uiState.value = _uiState.value.copy(
-                    message = "导入完成: ${imported} 条记录, ${tagImported} 个标签"
+                    message = PaperKiteApp.instance.getString(R.string.import_success, idMap.size, tagImported)
                 )
             } catch (e: Exception) {
                 AppLogger.e("Export", "JSON导入失败", e)
-                _uiState.value = _uiState.value.copy(message = "导入失败: ${e.message}")
+                _uiState.value = _uiState.value.copy(message = PaperKiteApp.instance.getString(R.string.import_failed, e.message))
+            }
+        }
+    }
+
+    /** 批量文本导入：按拆分规则切分 → 去重入库 → 受上限约束。 */
+    fun importText(text: String, mode: ExportUtils.TextSplitMode, separator: String? = null) {
+        viewModelScope.launch {
+            try {
+                val items = ExportUtils.splitTextToItems(text, mode, separator)
+                if (items.isEmpty()) {
+                    _uiState.value = _uiState.value.copy(message = PaperKiteApp.instance.getString(R.string.no_import_records))
+                    return@launch
+                }
+                val inserted = withContext(Dispatchers.IO) { clipRepo.importTextBatch(items) }
+                clipRepo.enforceLimit(PaperKiteApp.instance.preferences.recordLimit)
+                AppLogger.i("Export", "文本导入完成 | 输入${items.size}条 | 新增${inserted}条")
+                _uiState.value = _uiState.value.copy(message = PaperKiteApp.instance.getString(R.string.import_text_success, inserted))
+            } catch (e: Exception) {
+                AppLogger.e("Export", "文本导入失败", e)
+                _uiState.value = _uiState.value.copy(message = PaperKiteApp.instance.getString(R.string.import_failed, e.message))
             }
         }
     }
@@ -146,22 +181,25 @@ class ExportViewModel : ViewModel() {
         _uiState.value = _uiState.value.copy(message = null)
     }
 
-    private suspend fun loadByTag(tagId: Long?): Pair<List<ClipRecord>, String?> {
-        return if (tagId != null && tagId > 0) {
-            val tag = _uiState.value.allTags.find { it.id == tagId }
-            val records = clipRepo.getRecordsByTag(tagId)
-            Pair(records, tag?.name)
-        } else {
-            Pair(clipRepo.getAllActiveRecords(), null)
+    private suspend fun loadByScope(tagId: Long?, favoritesOnly: Boolean): Pair<List<ClipRecord>, String?> {
+        return when {
+            tagId != null && tagId > 0 -> {
+                val tag = _uiState.value.allTags.find { it.id == tagId }
+                Pair(clipRepo.getRecordsByTag(tagId), tag?.name)
+            }
+            favoritesOnly -> Pair(clipRepo.getFavorites(), "收藏")
+            else -> Pair(clipRepo.getAllActiveRecords(), null)
         }
     }
 
     private fun buildFilename(tagLabel: String?, ext: String): String {
         val stamp = dateStamp()
         return if (tagLabel != null) {
-            "纸鸢_${tagLabel}_$stamp.$ext"
+            // 文件名不能含 / \ : * ? " < > | 等非法字符，替换为 _ 避免导出失败
+            val safe = tagLabel.replace(Regex("[/\\\\:*?\"<>|]"), "_")
+            "纸鸢_${safe}_$stamp.$ext"
         } else {
-            "纸鸢剪切板_$stamp.$ext"
+            "纸鸢剪贴板_$stamp.$ext"
         }
     }
 
@@ -174,10 +212,10 @@ class ExportViewModel : ViewModel() {
                     put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
                 }
                 val uri = context.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                    ?: throw Exception("无法创建文件")
-                context.contentResolver.openOutputStream(uri)?.use { os ->
-                    os.write(content.toByteArray(Charsets.UTF_8))
-                }
+                    ?: throw Exception(PaperKiteApp.instance.getString(R.string.cannot_create_file))
+                val os = context.contentResolver.openOutputStream(uri)
+                    ?: throw Exception(PaperKiteApp.instance.getString(R.string.cannot_write_file))
+                os.use { it.write(content.toByteArray(Charsets.UTF_8)) }
             } else {
                 val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
                 val file = java.io.File(dir, filename)
@@ -187,6 +225,7 @@ class ExportViewModel : ViewModel() {
 
     private fun dateStamp(): String {
         val now = Instant.now().atZone(ZoneId.of("Asia/Shanghai"))
-        return DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss").format(now)
+        // 毫秒级时间戳：同一秒内多次导出不会互相覆盖同名文件
+        return DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS").format(now)
     }
 }

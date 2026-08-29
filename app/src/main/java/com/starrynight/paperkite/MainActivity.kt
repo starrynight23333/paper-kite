@@ -11,11 +11,13 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.fragment.NavHostFragment
-import androidx.navigation.ui.setupWithNavController
+import androidx.navigation.navOptions
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.starrynight.paperkite.notification.NotificationHelper
 import com.starrynight.paperkite.service.ClipboardMonitorService
+import com.starrynight.paperkite.service.FloatingEdgeService
 
 class MainActivity : AppCompatActivity() {
 
@@ -47,7 +49,12 @@ class MainActivity : AppCompatActivity() {
             navController = navHostFragment.navController
 
             val bottomNav = findViewById<BottomNavigationView>(R.id.bottom_nav)
-            bottomNav.setupWithNavController(navController)
+            // 手动管理底部导航：用 saveState/restoreState 保留每个 tab 的
+            // ViewModel 与滚动位置，切换时不重建、不重新加载，避免页面闪烁。
+            bottomNav.setOnItemSelectedListener { item ->
+                navigateToTab(item.itemId)
+                true
+            }
 
             // Hide bottom nav on non-tab destinations
             navController.addOnDestinationChangedListener { _, destination, _ ->
@@ -57,6 +64,9 @@ class MainActivity : AppCompatActivity() {
                     android.view.View.VISIBLE
                 } else {
                     android.view.View.GONE
+                }
+                if (showBottomNav && bottomNav.selectedItemId != destination.id) {
+                    bottomNav.selectedItemId = destination.id
                 }
             }
 
@@ -68,16 +78,33 @@ class MainActivity : AppCompatActivity() {
 
             // Start clipboard monitor if auto-capture is enabled
             startMonitorIfEnabled()
+            // 悬浮边栏若已开启则重启：进程被强杀（如从最近任务划掉）后前台服务不会自动恢复
+            if (PaperKiteApp.instance.preferences.floatingEdgeEnabled) {
+                FloatingEdgeService.start(this)
+            }
         } catch (e: Exception) {
             Log.e("PaperKite", "Failed to initialize MainActivity", e)
             throw e
         }
     }
 
+    /** 切换到指定 tab：保留/恢复目标页的状态，避免重复创建与数据重载。 */
+    private fun navigateToTab(itemId: Int) {
+        if (navController.currentDestination?.id == itemId) return
+        navController.navigate(
+            itemId,
+            null,
+            navOptions {
+                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        )
+    }
+
     fun startMonitorIfEnabled() {
         val prefs = PaperKiteApp.instance.preferences
-        // Both auto-monitor and notification must be on (foreground service requires visible notification)
-        if (prefs.autoMonitor && prefs.showNotification) {
+        if (prefs.autoMonitor) {
             // Check notification permission on Android 13+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 val hasPermission = ContextCompat.checkSelfPermission(
@@ -100,5 +127,21 @@ class MainActivity : AppCompatActivity() {
 
     override fun onSupportNavigateUp(): Boolean {
         return navController.navigateUp() || super.onSupportNavigateUp()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyHideFromRecents()
+    }
+
+    /** 应用「隐藏后台任务」偏好：开启后 App 不出现在最近任务列表。 */
+    fun applyHideFromRecents() {
+        val hide = PaperKiteApp.instance.preferences.hideFromRecents
+        try {
+            val am = getSystemService(ACTIVITY_SERVICE) as android.app.ActivityManager
+            am.appTasks.forEach { it.setExcludeFromRecents(hide) }
+        } catch (e: Exception) {
+            Log.e("PaperKite", "applyHideFromRecents failed", e)
+        }
     }
 }

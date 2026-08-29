@@ -2,6 +2,7 @@ package com.starrynight.paperkite.util
 
 import android.content.Context
 import android.util.Log
+import com.starrynight.paperkite.BuildConfig
 import com.starrynight.paperkite.PaperKiteApp
 import java.io.File
 import java.io.FileWriter
@@ -10,6 +11,7 @@ import java.io.StringWriter
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -33,6 +35,7 @@ object AppLogger {
     private val formatter = DateTimeFormatter
         .ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
         .withZone(ZoneId.of("Asia/Shanghai"))
+        .withLocale(Locale.US)
 
     private val lock = ReentrantLock()
     private var writer: PrintWriter? = null
@@ -78,7 +81,10 @@ object AppLogger {
     fun i(tag: String, message: String) = log("INFO", tag, message, null)
     fun w(tag: String, message: String) = log("WARN", tag, message, null)
     fun e(tag: String, message: String, throwable: Throwable? = null) = log("ERROR", tag, message, throwable)
-    fun d(tag: String, message: String) = log("DEBUG", tag, message, null)
+    fun d(tag: String, message: String) {
+        // DEBUG 仅在 debug 构建写日志，release 下直接丢弃，避免泄露诊断细节
+        if (BuildConfig.DEBUG) log("DEBUG", tag, message, null)
+    }
 
     fun getLogFiles(): List<File> {
         val dir = File(PaperKiteApp.instance.filesDir, LOG_DIR)
@@ -93,8 +99,23 @@ object AppLogger {
     }
 
     fun clearLogs() {
-        val dir = File(PaperKiteApp.instance.filesDir, LOG_DIR)
-        if (dir.exists()) dir.listFiles()?.forEach { it.delete() }
+        lock.withLock {
+            val dir = File(PaperKiteApp.instance.filesDir, LOG_DIR)
+            // 先关闭当前 writer，否则删除后 writer 仍持有已 unlink 文件的 fd，
+            // 后续 log() 会静默写进被删除的 inode，日志永久丢失直到进程重启。
+            try { writer?.close() } catch (_: Exception) {}
+            writer = null
+            currentFile = null
+            if (dir.exists()) dir.listFiles()?.forEach { it.delete() }
+            if (initialized) {
+                // 重新开一个空文件，保证清空后日志仍能持续落盘。
+                try {
+                    if (!dir.exists()) dir.mkdirs()
+                    openNextFile(dir)
+                    writeHeader()
+                } catch (_: Exception) {}
+            }
+        }
     }
 
     // ── Internal ─────────────────────────────────────────────────────────
@@ -132,11 +153,12 @@ object AppLogger {
     private fun checkRotation(dir: File) {
         val f = currentFile ?: return
         if (f.length() >= MAX_FILE_SIZE) {
-            // Rotate: delete oldest if too many
+            // Rotate: keep the newest MAX_FILES-1 files (the current file will be
+            // replaced below), delete the rest. `getLogFiles()` returns a snapshot
+            // so we must compute the count-to-delete up front — never loop on it.
             val logs = getLogFiles()
-            while (logs.size >= MAX_FILES) {
-                logs.last().delete()
-            }
+            val excess = logs.drop(MAX_FILES - 1)
+            excess.forEach { it.delete() }
             openNextFile(dir)
         }
     }

@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -15,10 +16,11 @@ import com.starrynight.paperkite.R
 import com.starrynight.paperkite.data.db.entity.ClipRecord
 import com.starrynight.paperkite.ui.common.ClipItemAdapter
 import com.starrynight.paperkite.ui.common.ClipItemData
+import com.starrynight.paperkite.ui.common.FastScrollBar
 import kotlinx.coroutines.launch
 
 class RecycleBinFragment : Fragment() {
-    private val viewModel = RecycleBinViewModel()
+    private val viewModel: RecycleBinViewModel by viewModels()
     private lateinit var adapter: ClipItemAdapter
     private var editMode = false
     private val selectedIds = mutableSetOf<Long>()
@@ -39,12 +41,27 @@ class RecycleBinFragment : Fragment() {
             onCheckToggle = { id -> toggleSelection(id) }
         )
         rv.adapter = adapter
+        view.findViewById<FastScrollBar>(R.id.fast_scroll_bar).attachTo(rv)
+
+        view.findViewById<TextView>(R.id.btn_clear_all).setOnClickListener {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(getString(R.string.clear_trash))
+                .setMessage(getString(R.string.clear_trash_msg))
+                .setPositiveButton(getString(R.string.clear_all)) { _, _ ->
+                    lifecycleScope.launch {
+                        viewModel.clearAll()
+                        Toast.makeText(requireContext(), getString(R.string.trash_cleared), Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .setNegativeButton(getString(R.string.cancel), null)
+                .show()
+        }
 
         view.findViewById<TextView>(R.id.btn_edit_mode).setOnClickListener {
             toggleEditMode(view)
         }
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             viewModel.uiState.collect { state ->
                 val items = state.records.map { r ->
                     ClipItemData(record = r, isSelected = selectedIds.contains(r.id))
@@ -58,7 +75,7 @@ class RecycleBinFragment : Fragment() {
     private fun toggleEditMode(view: View) {
         editMode = !editMode
         selectedIds.clear()
-        view.findViewById<TextView>(R.id.btn_edit_mode).text = if (editMode) "完成" else "编辑"
+        view.findViewById<TextView>(R.id.btn_edit_mode).text = if (editMode) getString(R.string.done) else getString(R.string.edit)
         adapter.setEditMode(editMode)
 
         if (editMode) {
@@ -72,21 +89,21 @@ class RecycleBinFragment : Fragment() {
         view.findViewById<View>(R.id.btn_restore_all).setOnClickListener {
             if (selectedIds.isNotEmpty()) {
                 viewModel.batchRestore(selectedIds.toList())
-                Toast.makeText(requireContext(), "已恢复 ${selectedIds.size} 条", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), getString(R.string.restored_count, selectedIds.size), Toast.LENGTH_SHORT).show()
                 toggleEditMode(view)
             }
         }
         view.findViewById<View>(R.id.btn_delete_all).setOnClickListener {
             if (selectedIds.isNotEmpty()) {
                 MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("确认彻底删除")
-                    .setMessage("彻底删除 ${selectedIds.size} 条记录？无法恢复。")
-                    .setPositiveButton("删除") { _, _ ->
+                    .setTitle(getString(R.string.confirm_hard_delete))
+                    .setMessage(getString(R.string.hard_delete_selected_msg, selectedIds.size))
+                    .setPositiveButton(getString(R.string.delete)) { _, _ ->
                         viewModel.batchHardDelete(selectedIds.toList())
-                        Toast.makeText(requireContext(), "已彻底删除 ${selectedIds.size} 条", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), getString(R.string.hard_deleted_count, selectedIds.size), Toast.LENGTH_SHORT).show()
                         toggleEditMode(view)
                     }
-                    .setNegativeButton("取消", null)
+                    .setNegativeButton(getString(R.string.cancel), null)
                     .show()
             }
         }
@@ -109,22 +126,26 @@ class RecycleBinFragment : Fragment() {
 
     private fun showItemAction(record: ClipRecord) {
         MaterialAlertDialogBuilder(requireContext())
-            .setItems(arrayOf("恢复", "彻底删除")) { _, which ->
+            .setItems(arrayOf(getString(R.string.restore), getString(R.string.restore_keep_position), getString(R.string.hard_delete))) { _, which ->
                 lifecycleScope.launch {
                     when (which) {
                         0 -> {
                             viewModel.restore(record.id)
-                            Toast.makeText(requireContext(), "已恢复", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), getString(R.string.restored), Toast.LENGTH_SHORT).show()
                         }
                         1 -> {
+                            viewModel.restoreKeepPosition(record.id)
+                            Toast.makeText(requireContext(), getString(R.string.restored_keep_position), Toast.LENGTH_SHORT).show()
+                        }
+                        2 -> {
                             MaterialAlertDialogBuilder(requireContext())
-                                .setTitle("确认彻底删除")
-                                .setMessage("彻底删除后无法恢复，确定继续吗？")
-                                .setPositiveButton("删除") { _, _ ->
+                                .setTitle(getString(R.string.confirm_hard_delete))
+                                .setMessage(getString(R.string.hard_delete_confirm_msg))
+                                .setPositiveButton(getString(R.string.delete)) { _, _ ->
                                     viewModel.hardDelete(record.id)
-                                    Toast.makeText(requireContext(), "已彻底删除", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(requireContext(), getString(R.string.hard_deleted), Toast.LENGTH_SHORT).show()
                                 }
-                                .setNegativeButton("取消", null)
+                                .setNegativeButton(getString(R.string.cancel), null)
                                 .show()
                         }
                     }

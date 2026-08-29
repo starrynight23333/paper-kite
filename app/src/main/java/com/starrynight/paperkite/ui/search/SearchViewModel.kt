@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.starrynight.paperkite.PaperKiteApp
 import com.starrynight.paperkite.data.db.entity.ClipRecord
 import com.starrynight.paperkite.data.db.entity.Tag
+import com.starrynight.paperkite.util.Constants
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,29 +46,33 @@ class SearchViewModel : ViewModel() {
         }
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            delay(300)
+            delay(Constants.SEARCH_DEBOUNCE_MS.toLong())
             if (keyword == _uiState.value.keyword) {
-                doSearch(keyword)
+                // 输入防抖触发的搜索不写历史，避免半截关键词（pap/pape…）污染历史
+                doSearch(keyword, recordHistory = false)
             }
         }
     }
 
-    fun doSearch(keyword: String) {
+    /** @param recordHistory 仅显式提交（回车/点历史 chip）时写入搜索历史。 */
+    fun doSearch(keyword: String, recordHistory: Boolean = true) {
         _uiState.value = _uiState.value.copy(keyword = keyword)
         searchJob?.cancel()
         searchJob = viewModelScope.launch {
-            performSearch(keyword)
+            performSearch(keyword, recordHistory)
         }
     }
 
-    private suspend fun performSearch(keyword: String) {
+    private suspend fun performSearch(keyword: String, recordHistory: Boolean) {
         if (keyword.isBlank()) {
             _uiState.value = _uiState.value.copy(results = emptyList())
             return
         }
         _uiState.value = _uiState.value.copy(isSearching = true)
-        prefs.addSearchHistory(keyword)
-        _uiState.value = _uiState.value.copy(history = prefs.getSearchHistory())
+        if (recordHistory) {
+            prefs.addSearchHistory(keyword)
+            _uiState.value = _uiState.value.copy(history = prefs.getSearchHistory())
+        }
         try {
             val results = clipRepo.searchRecords(keyword.trim())
             val ids = results.map { it.id }
@@ -88,10 +93,9 @@ class SearchViewModel : ViewModel() {
     }
 
     fun removeHistoryItem(keyword: String) {
-        // simplified: just clear all and re-add without this item
+        // 用固定顺序整体替换，避免逐个 addSearchHistory 把顺序倒过来
         val newHistory = prefs.getSearchHistory().filter { it != keyword }
-        prefs.clearSearchHistory()
-        newHistory.forEach { prefs.addSearchHistory(it) }
+        prefs.setSearchHistory(newHistory)
         _uiState.value = _uiState.value.copy(history = newHistory)
     }
 

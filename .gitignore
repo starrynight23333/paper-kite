@@ -13,3 +13,13 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# 签名相关（敏感，不提交）
+*.keystore
+keystore.properties
+
+# 根目录调试截图与脚本（不提交）
+/*.png
+/*.py
+/*.xml
+.idea/

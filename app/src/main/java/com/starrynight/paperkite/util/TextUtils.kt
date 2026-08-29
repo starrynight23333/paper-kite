@@ -1,66 +1,34 @@
 package com.starrynight.paperkite.util
 
-import java.util.regex.Pattern
+import android.text.Spannable
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
 
 object TextUtils {
 
-    private val URL_REGEX = Pattern.compile(
-        "https?://[^\\s<>\"'{}|\\\\^`\\[\\]]+|www\\.[^\\s<>\"'{}|\\\\^`\\[\\]]+\\.\\w{2,}[^\\s<>\"'{}|\\\\^`\\[\\]]*",
-        Pattern.CASE_INSENSITIVE
-    )
-
-    fun escapeHtml(str: String): String {
-        return str
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-            .replace("\"", "&quot;")
-            .replace("'", "&#39;")
-    }
-
-    fun highlightText(text: String?, keyword: String?): String {
-        if (keyword.isNullOrEmpty() || text.isNullOrEmpty()) return escapeHtml(text ?: "")
-        val safeText = escapeHtml(text)
-        val safeKw = escapeHtml(keyword)
-        val escaped = Pattern.quote(safeKw)
-        return safeText.replace(
-            Regex("($escaped)", RegexOption.IGNORE_CASE),
-            "<font color='#FF6B35'>$1</font>"
-        )
-    }
-
-    fun parseLinks(text: String?): List<TextSegment> {
-        if (text.isNullOrEmpty()) return listOf(TextSegment.TextSeg(""))
-        val segments = mutableListOf<TextSegment>()
-        val matcher = URL_REGEX.matcher(text)
-        var lastIdx = 0
-        while (matcher.find()) {
-            if (matcher.start() > lastIdx) {
-                segments.add(TextSegment.TextSeg(text.substring(lastIdx, matcher.start())))
-            }
-            segments.add(TextSegment.UrlSeg(matcher.group()))
-            lastIdx = matcher.end()
+    /**
+     * 将 [keyword] 在 [text] 中的所有出现（不区分大小写）上色为 [color]。
+     * 直接用 Spannable + ForegroundColorSpan，避免 Html.fromHtml 的解析开销，
+     * 也避免「关键字命中 HTML 实体内部」导致的错误高亮。
+     */
+    fun highlight(text: String?, keyword: String?, color: Int): CharSequence {
+        val source = text ?: ""
+        val spannable = SpannableString(source)
+        if (keyword.isNullOrEmpty()) return spannable
+        var idx = source.indexOf(keyword, ignoreCase = true)
+        while (idx >= 0) {
+            spannable.setSpan(
+                ForegroundColorSpan(color), idx, idx + keyword.length,
+                Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            idx = source.indexOf(keyword, idx + keyword.length, ignoreCase = true)
         }
-        if (lastIdx < text.length) {
-            segments.add(TextSegment.TextSeg(text.substring(lastIdx)))
-        }
-        if (segments.isEmpty()) {
-            segments.add(TextSegment.TextSeg(text))
-        }
-        return segments
+        return spannable
     }
 
-    fun hasLinks(text: String?): Boolean {
-        if (text.isNullOrEmpty()) return false
-        return URL_REGEX.matcher(text).find()
+    /** 按 Unicode 码点截断，避免在 4 字节 emoji 中间切断产生乱码。 */
+    fun truncateByCodePoints(s: String, max: Int): String {
+        if (s.codePointCount(0, s.length) <= max) return s
+        return s.substring(0, s.offsetByCodePoints(0, max))
     }
-
-    fun isHtml(text: String?): Boolean {
-        return text?.contains("<span class=\"highlight\">") == true
-    }
-}
-
-sealed class TextSegment {
-    data class TextSeg(val text: String) : TextSegment()
-    data class UrlSeg(val url: String) : TextSegment()
 }
